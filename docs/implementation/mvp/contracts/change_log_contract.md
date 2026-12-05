@@ -2,8 +2,8 @@
 
 **Тип:** Contract  
 **Статус:** Canonical  
-**Версия:** 1.9  
-**Дата:** 2026-11-04  
+**Версия:** 1.10  
+**Дата:** 2026-12-05  
 **Волна:** W8-07  
 **Зависит от:** [`monorepo_boundaries_contract.md`](./monorepo_boundaries_contract.md) §6, §9, [`authorization_matrix.md`](../../../prds/04_authorization_privacy/authorization_matrix.md) (AZ-08, AZ-P7), [`domain_invariants.md`](../../../prds/02_domain_model/domain_invariants.md) INV-16, INV-22, INV-23, [`database_schema_v1.md`](../../../prds/03_data_model/database_schema_v1.md) §5.6 (`audit_log`), R-6, §9, [`sunday_school_data_analytics_spec.md`](../../../my_specs/sunday_school_data_analytics_spec.md) (§3.16, БП-8, УД-10)  
 **Связанные документы:** [`access_requests_and_roles_contract.md`](./access_requests_and_roles_contract.md), [`school_year_and_groups_contract.md`](./school_year_and_groups_contract.md), [`homework_check_contract.md`](./homework_check_contract.md), [`bricks_ledger_contract.md`](./bricks_ledger_contract.md), [`deletion_requests_contract.md`](./deletion_requests_contract.md), [`bible_seed_contract.md`](./bible_seed_contract.md), [`achievements_and_penalties_contract.md`](./achievements_and_penalties_contract.md), [`architecture_master_index.md`](../../../prds/architecture_master_index.md)  
@@ -88,7 +88,7 @@
 | `achievement.group_points_changed` | баллы достижений и штрафов группы изменены (до/после по строкам, без ФИО) | `grade_settings` | achievement_group_points_contract §6.1 |
 | `achievement.mode_changed` | режим группы включён или выключен | `grade_settings` | achievements_and_penalties_contract §6.3 |
 | `achievement.evaluated` | автопересчёт записал новые выдачи (id выдач, без ФИО) | `achievement_award` | achievements_and_penalties_contract §6.2 |
-| `achievement.awarded` / `achievement.revoked` | ручная выдача (в том числе разовое событие `EVENT`, `worship_recital`) / отзыв | `achievement_award` | achievements_and_penalties_contract §6.4 |
+| `achievement.awarded` / `achievement.revoked` | ручная выдача (в том числе событие `EVENT`: `points`, `usualPoints`, `maxPoints`, `eventOn`) / отзыв (`points`, `eventOn`); текст причины не пишется | `achievement_award` | achievements_and_penalties_contract §6.4 |
 | `achievement.suggested` | пересчёт создал предложения, требующие подтверждения (id предложений, без ФИО; одна запись на вызов) | `achievement_suggestion` | achievement_suggestions_contract §6.1 |
 | `achievement.suggestion_confirmed` | предложение подтверждено, создана выдача (id предложения и выдачи, баллы) | `achievement_suggestion` | achievement_suggestions_contract §6.2 |
 | `achievement.suggestion_deferred` | подтверждение отложено (`deferred_at`; статус не меняется) | `achievement_suggestion` | achievement_suggestions_contract §6.3 |
@@ -219,3 +219,4 @@
 | 2026-11-03 | v1.7 — §4: `school.pupil_birth_date_updated` (P24, `updatePupilBirthDate`) |
 | 2026-11-04 | v1.8 — P26 (ADR-019): человеческое представление записи в UI — действие фразой, сущность «тип · имя · контекст», детали списком «что изменилось», полный JSON только в блоке «Техническая запись» (admin); значения `audit.actions.*` и `audit.entity_types.*` на русском; записи системы помечены «Система»; хранение и состав полей записи не меняются |
 | 2026-11-04 | v1.9 — P27 (ADR-020): §6 остатки представления — дубли, идентификаторы, «Система», безымянный администратор; хранение не меняется |
+| 2026-12-05 | v1.10 — ADR-023: баллы и дата события в `achievement.awarded` / `achievement.revoked`; новых кодов действий нет |
