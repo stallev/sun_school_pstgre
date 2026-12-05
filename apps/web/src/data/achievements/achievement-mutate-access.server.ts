@@ -16,7 +16,6 @@ import {
   canSetGroupAchievementMode,
   canSetGroupAchievementPoints,
 } from "@sunschool/policy-server";
-import { teacherCanAccessPupilForAnalytics } from "../analytics/years/year-analytics-access.server";
 
 type Tx = Prisma.TransactionClient;
 
@@ -64,21 +63,56 @@ function policyToMutation(decision: { allowed: boolean; reason?: string }): Muta
   };
 }
 
+/**
+ * «Своя группа» for writes (bricks_ledger_contract §4): the actor is assigned, in that year, to a group
+ * where the pupil has an enrollment of the same year. Past-year assignments give read access only.
+ */
+async function teacherTeachesPupilInYear(
+  tx: Tx,
+  actorUserId: string,
+  organizationId: string,
+  pupilId: string,
+  academicYearId: string | undefined,
+): Promise<boolean> {
+  const yearId =
+    academicYearId ??
+    (
+      await tx.academicYear.findFirst({
+        where: { organizationId, status: ACADEMIC_YEAR_STATUS.ACTIVE },
+        select: { id: true },
+      })
+    )?.id;
+  if (!yearId) return false;
+
+  const assignment = await tx.teacherAssignment.findFirst({
+    where: {
+      userId: actorUserId,
+      academicYearId: yearId,
+      grade: { organizationId, enrollments: { some: { pupilId, academicYearId: yearId } } },
+    },
+    select: { id: true },
+  });
+  return assignment !== null;
+}
+
+/** AZ-53 — award / penalty writes. `academicYearId` defaults to the active year. */
 export async function assertAwardManuallyAccess(
   tx: Tx,
   actorUserId: string,
   organizationId: string,
   pupilId: string,
+  academicYearId?: string,
 ): Promise<MutationErr | null> {
   const pupil = await tx.pupil.findFirst({
     where: { id: pupilId, organizationId },
     select: { id: true },
   });
-  const teacherCanAccess = await teacherCanAccessPupilForAnalytics(
+  const teacherCanAccess = await teacherTeachesPupilInYear(
     tx,
     actorUserId,
     organizationId,
     pupilId,
+    academicYearId,
   );
 
   const decision = canAwardManually(await loadPolicySessionContext(tx, actorUserId), {
