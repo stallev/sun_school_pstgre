@@ -3,6 +3,8 @@ import "server-only";
 import {
   ACADEMIC_YEAR_STATUS,
   ACCOUNT_STATUS,
+  ACHIEVEMENT_RULE_TYPE,
+  AWARD_SOURCE,
   MUTATION_ERROR_CODES,
   type MutationErr,
   type UserRole,
@@ -16,6 +18,8 @@ import {
   canRevokeAward,
   canSetGroupAchievementMode,
   canSetGroupAchievementPoints,
+  type RevokeDecision,
+  type RevokeDenyReason,
 } from "@sunschool/policy-server";
 
 type Tx = Prisma.TransactionClient;
@@ -143,13 +147,73 @@ export async function assertAwardEventGradeAccess(
   return null;
 }
 
-export async function assertRevokeAwardAccess(
+export type RevokableAward = {
+  pupilId: string;
+  academicYearId: string;
+  revokedAt: Date | null;
+  source: string;
+  awardedById: string | null;
+  awardedAt: Date;
+  ruleType: string;
+  yearStatus: string;
+};
+
+const REVOKE_DENY_MAPPING: Record<
+  Exclude<RevokeDenyReason, "FORBIDDEN" | "NOT_FOUND">,
+  { code: MutationErr["code"]; message: string }
+> = {
+  ALREADY_REVOKED: {
+    code: MUTATION_ERROR_CODES.ACHIEVEMENT_ALREADY_REVOKED,
+    message: "teacher.achievements.already_revoked",
+  },
+  REVOKE_NOT_ALLOWED: {
+    code: MUTATION_ERROR_CODES.ACHIEVEMENT_REVOKE_NOT_ALLOWED,
+    message: "teacher.achievements.revoke_not_allowed",
+  },
+  YEAR_CLOSED: {
+    code: MUTATION_ERROR_CODES.ACHIEVEMENT_YEAR_CLOSED,
+    message: "teacher.achievements.year_closed",
+  },
+  REVOKE_WINDOW_EXPIRED: {
+    code: MUTATION_ERROR_CODES.ACHIEVEMENT_REVOKE_WINDOW_EXPIRED,
+    message: "teacher.achievements.revoke_window_expired",
+  },
+};
+
+/** Maps a revoke decision to a mutation error; `null` when allowed. */
+export function revokeDecisionToMutation(decision: RevokeDecision): MutationErr | null {
+  if (decision.allowed) return null;
+  if (decision.reason === "FORBIDDEN" || decision.reason === "NOT_FOUND") {
+    return policyToMutation(decision);
+  }
+  return { ok: false, ...REVOKE_DENY_MAPPING[decision.reason] };
+}
+
+/** Facts for `canRevokeAward`; `award` is `null` when the award is missing in the organization. */
+export async function loadRevokeDecision(
   tx: Tx,
   actorUserId: string,
-): Promise<MutationErr | null> {
-  const decision = canRevokeAward(await loadPolicySessionContext(tx, actorUserId));
-  if (!decision.allowed) return policyToMutation(decision);
-  return null;
+  organizationId: string,
+  award: RevokableAward | null,
+  now: Date,
+): Promise<RevokeDecision> {
+  const context = await loadPolicySessionContext(tx, actorUserId);
+  const teaches =
+    award !== null &&
+    (await teacherTeachesPupilInYear(tx, actorUserId, organizationId, award.pupilId, award.academicYearId));
+  return canRevokeAward(context, {
+    awardExistsInOrganization: award !== null,
+    teacherTeachesPupilInAwardYear: teaches,
+    alreadyRevoked: award?.revokedAt != null,
+    isManualEvent:
+      award !== null &&
+      award.source === AWARD_SOURCE.MANUAL &&
+      award.ruleType === ACHIEVEMENT_RULE_TYPE.EVENT,
+    awardedByActor: award?.awardedById === actorUserId,
+    academicYearStatus: award?.yearStatus ?? "",
+    awardedAt: award?.awardedAt ?? now,
+    now,
+  });
 }
 
 export async function assertSetGroupAchievementModeAccess(

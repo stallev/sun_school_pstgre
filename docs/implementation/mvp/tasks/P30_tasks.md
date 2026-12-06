@@ -49,7 +49,7 @@
 
 ### P30-CU3 — feat(policy): let a teacher revoke their own recent event award · Review: reviewer · Commit: auto
 
-- [ ] P30-T5 · T3 · ADR: [ADR-023 §4 п. 7–10](../../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md) · Contract: [§6.4, §7, §9](../contracts/achievements_and_penalties_contract.md) · AZ-54
+- [x] P30-T5 · T3 · ADR: [ADR-023 §4 п. 7–10](../../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md) · Contract: [§6.4, §7, §9](../contracts/achievements_and_penalties_contract.md) · AZ-54
       Files: `packages/policy/server/src/achievements-mutate.ts`, `apps/web/src/data/achievements/{revoke-award,achievement-mutate-access.server,load-pupil-achievement-panel.server}.ts` (+ тесты), `apps/web/src/actions/teacher-achievements.ts`, `apps/web/src/lib/messages/{ru,en}/teacher.json`
       Acceptance: teacher — только своя `MANUAL` `EVENT` в окне, активный год, свой ученик; коды отказа §7 в порядке §6.4 «Порядок проверок отзыва»; ключи `teacher.achievements.{revoke_not_allowed,revoke_window_expired,year_closed}` (ru/en); `updateMany where revoked_at IS NULL`; у `EVENT` `award_key = NULL`, ту же дату можно выдать заново; у правил ключ и доказательства остаются; панель возвращает `canRevoke` и срок, посчитанные сервером; проверены все чтения `awardKey`
       Paths: H [§6.4] · N [7 суток ровно и позже; повторный отзыв; закрытый год] · S [чужая выдача; чужой ученик → `NOT_FOUND`; прямой вызов action]

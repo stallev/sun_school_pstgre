@@ -6,6 +6,8 @@ export type PupilAwardRow = {
   isManual: boolean;
   isRevoked: boolean;
   canRevoke: boolean;
+  /** ISO instant until which a teacher may revoke; null for admin or when not revocable. */
+  revokeUntil: string | null;
   evidenceLabels: string[];
   reason: string | null;
 };

@@ -1,10 +1,12 @@
 import "server-only";
 
 import {
+  ACHIEVEMENT_RULE_TYPE,
   AWARD_SOURCE,
   PENALTY_STATUS,
 } from "@sunschool/domain";
 import type { PrismaClient } from "@sunschool/db";
+import { teacherRevokeUntil } from "@sunschool/policy-server";
 import { canActOnSuggestions } from "@/lib/achievements/can-act-on-suggestions";
 import { userHasAdminRole } from "@/data/access/access-admin-guards.server";
 import { formatLessonDisplayDate } from "@/lib/lesson/format-lesson-display-date";
@@ -59,8 +61,10 @@ export async function loadPupilAchievementPanel(
         points: true,
         source: true,
         reason: true,
+        awardedAt: true,
+        awardedById: true,
         revokedAt: true,
-        achievement: { select: { nameRu: true, nameEn: true } },
+        achievement: { select: { nameRu: true, nameEn: true, ruleType: true } },
         evidence: {
           select: {
             check: {
@@ -94,6 +98,7 @@ export async function loadPupilAchievementPanel(
     }),
   ]);
 
+  const now = new Date();
   const awardRows: PupilAwardRow[] = awards.map((row) => {
     const name = locale === "en" ? row.achievement.nameEn : row.achievement.nameRu;
     const evidenceLabels = row.evidence.map((evidence) => {
@@ -113,11 +118,31 @@ export async function loadPupilAchievementPanel(
       points: row.points,
       isManual: row.source === AWARD_SOURCE.MANUAL,
       isRevoked: row.revokedAt !== null,
-      canRevoke: isAdmin && row.revokedAt === null,
+      ...resolveRevokeRight(row),
       evidenceLabels,
       reason: row.reason,
     };
   });
+
+  // Same rule as the revoke check (contract 6.4): computed on the server, the client never derives it.
+  function resolveRevokeRight(row: {
+    revokedAt: Date | null;
+    source: string;
+    awardedById: string | null;
+    awardedAt: Date;
+    achievement: { ruleType: string };
+  }): { canRevoke: boolean; revokeUntil: string | null } {
+    if (row.revokedAt !== null) return { canRevoke: false, revokeUntil: null };
+    if (isAdmin) return { canRevoke: true, revokeUntil: null };
+    const until = teacherRevokeUntil(row.awardedAt);
+    const canRevoke =
+      !yearClosed &&
+      row.source === AWARD_SOURCE.MANUAL &&
+      row.achievement.ruleType === ACHIEVEMENT_RULE_TYPE.EVENT &&
+      row.awardedById === actorUserId &&
+      now.getTime() <= until.getTime();
+    return { canRevoke, revokeUntil: canRevoke ? until.toISOString() : null };
+  }
 
   const penaltyRows: PupilPenaltyRow[] = penalties.map((row) => ({
     penaltyId: row.id,

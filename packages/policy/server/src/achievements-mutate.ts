@@ -1,4 +1,4 @@
-import { ACADEMIC_YEAR_STATUS, USER_ROLE } from "@sunschool/domain";
+import { ACADEMIC_YEAR_STATUS, TEACHER_REVOKE_WINDOW_DAYS, USER_ROLE } from "@sunschool/domain";
 import { ALLOWED, isActive, type PolicyDecision, type PolicySessionContext } from "./context";
 
 export type CanSetGroupAchievementModeFacts = {
@@ -96,12 +96,62 @@ export function canCopyGroupAchievementPoints(
   return facts.teacherAssignedToSourceGradeInYear ? ALLOWED : NOT_FOUND;
 }
 
-/** AZ-54 — revoke only admin; teacher is forbidden (not masked as not found). */
-export function canRevokeAward(context: PolicySessionContext): PolicyDecision {
-  if (!isActive(context)) return FORBIDDEN;
-  if (context.roles.includes(USER_ROLE.ADMIN)) return ALLOWED;
-  if (context.roles.includes(USER_ROLE.TEACHER)) return FORBIDDEN;
-  return FORBIDDEN;
+const REVOKE_WINDOW_MS = TEACHER_REVOKE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+
+/** Last instant a teacher may revoke an award (`awarded_at` + 7 days, inclusive). Pure, server time. */
+export const teacherRevokeUntil = (awardedAt: Date): Date =>
+  new Date(awardedAt.getTime() + REVOKE_WINDOW_MS);
+
+export type RevokeDenyReason =
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "ALREADY_REVOKED"
+  | "REVOKE_NOT_ALLOWED"
+  | "YEAR_CLOSED"
+  | "REVOKE_WINDOW_EXPIRED";
+
+export type RevokeDecision = { allowed: true } | { allowed: false; reason: RevokeDenyReason };
+
+export type CanRevokeAwardFacts = {
+  awardExistsInOrganization: boolean;
+  teacherTeachesPupilInAwardYear: boolean;
+  alreadyRevoked: boolean;
+  /** Award is `MANUAL` and its rule is `EVENT`. */
+  isManualEvent: boolean;
+  awardedByActor: boolean;
+  academicYearStatus: string;
+  awardedAt: Date;
+  now: Date;
+};
+
+/**
+ * AZ-54 / ADR-023 §4 п. 7 — admin revokes any award; teacher only their own recent `MANUAL` `EVENT`
+ * award in the active year for a pupil they teach. Check order is fixed by contract §6.4.
+ */
+export function canRevokeAward(
+  context: PolicySessionContext,
+  facts: CanRevokeAwardFacts,
+): RevokeDecision {
+  if (!isActive(context) || !hasAwardRole(context)) return { allowed: false, reason: "FORBIDDEN" };
+  if (!facts.awardExistsInOrganization) return { allowed: false, reason: "NOT_FOUND" };
+
+  const isAdmin = context.roles.includes(USER_ROLE.ADMIN);
+  if (!isAdmin && !facts.teacherTeachesPupilInAwardYear) {
+    return { allowed: false, reason: "NOT_FOUND" };
+  }
+  if (facts.alreadyRevoked) return { allowed: false, reason: "ALREADY_REVOKED" };
+  if (isAdmin) return { allowed: true };
+
+  if (!facts.isManualEvent || !facts.awardedByActor) {
+    return { allowed: false, reason: "REVOKE_NOT_ALLOWED" };
+  }
+  if (facts.academicYearStatus !== ACADEMIC_YEAR_STATUS.ACTIVE) {
+    return { allowed: false, reason: "YEAR_CLOSED" };
+  }
+  if (facts.now.getTime() > teacherRevokeUntil(facts.awardedAt).getTime()) {
+    return { allowed: false, reason: "REVOKE_WINDOW_EXPIRED" };
+  }
+  return { allowed: true };
 }
 
 export type CanResolveAchievementSuggestionFacts = {

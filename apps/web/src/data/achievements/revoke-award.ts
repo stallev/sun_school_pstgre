@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import {
+  ACHIEVEMENT_RULE_TYPE,
   AUDIT_ACTION,
   AUDIT_ENTITY_TYPE,
   AUDIT_SOURCE,
@@ -10,10 +11,10 @@ import {
 } from "@sunschool/domain";
 import { writeAudit, type PrismaClient } from "@sunschool/db";
 import { mutationFromZodError } from "../access/map-zod-fields";
-import { loadActorOrganizationId } from "../school/school-pupil-shared.server";
+import { loadActorOrganizationId, lockPupilRow } from "../school/school-pupil-shared.server";
 import { revalidateBricksCaches } from "../bricks/revalidate-bricks-cache";
 import { readFeaturesAchievementsEnabled } from "./achievement-feature.server";
-import { assertRevokeAwardAccess } from "./achievement-mutate-access.server";
+import { loadRevokeDecision, revokeDecisionToMutation } from "./achievement-mutate-access.server";
 
 const revokeAwardInputSchema = z
   .object({
@@ -21,6 +22,12 @@ const revokeAwardInputSchema = z
     reason: z.string().trim().min(1, "teacher.achievements.reason_required"),
   })
   .strict();
+
+const readEventOn = (snapshot: unknown): string | null => {
+  if (typeof snapshot !== "object" || snapshot === null) return null;
+  const value = (snapshot as { eventOn?: unknown }).eventOn;
+  return typeof value === "string" ? value : null;
+};
 
 export type RevokeAwardSuccess = { awardId: string };
 
@@ -40,9 +47,6 @@ export async function revokeAward(
       return { ok: false, code: MUTATION_ERROR_CODES.NOT_FOUND, message: "common.errors.not_found" };
     }
 
-    const access = await assertRevokeAwardAccess(tx, actorUserId);
-    if (access) return access;
-
     const flagOn = await readFeaturesAchievementsEnabled(tx);
     if (!flagOn) {
       return {
@@ -52,34 +56,75 @@ export async function revokeAward(
       };
     }
 
-    const award = await tx.achievementAward.findFirst({
+    const found = await tx.achievementAward.findFirst({
       where: {
         id: parsed.data.awardId,
         pupil: { organizationId },
       },
-      select: { id: true, revokedAt: true, pupilId: true, academicYearId: true },
+      select: {
+        id: true,
+        revokedAt: true,
+        pupilId: true,
+        academicYearId: true,
+        source: true,
+        awardedById: true,
+        awardedAt: true,
+        points: true,
+        ruleSnapshot: true,
+        achievement: { select: { ruleType: true } },
+        academicYear: { select: { status: true } },
+      },
     });
-    if (!award) {
+
+    // Serialize with other award/revoke writes of this pupil (contract section 9).
+    if (found && !(await lockPupilRow(tx, found.pupilId))) {
       return { ok: false, code: MUTATION_ERROR_CODES.NOT_FOUND, message: "common.errors.not_found" };
     }
 
-    if (award.revokedAt) {
+    const decision = await loadRevokeDecision(
+      tx,
+      actorUserId,
+      organizationId,
+      found && {
+        pupilId: found.pupilId,
+        academicYearId: found.academicYearId,
+        revokedAt: found.revokedAt,
+        source: found.source,
+        awardedById: found.awardedById,
+        awardedAt: found.awardedAt,
+        ruleType: found.achievement.ruleType,
+        yearStatus: found.academicYear.status,
+      },
+      new Date(),
+    );
+    const denied = revokeDecisionToMutation(decision);
+    if (denied || !found) {
+      return (
+        denied ?? { ok: false, code: MUTATION_ERROR_CODES.NOT_FOUND, message: "common.errors.not_found" }
+      );
+    }
+
+    const isEvent = found.achievement.ruleType === ACHIEVEMENT_RULE_TYPE.EVENT;
+    const eventOn = readEventOn(found.ruleSnapshot);
+    const revokedAt = new Date();
+    // Conditional update: a concurrent revoke yields 0 rows (contract section 9). EVENT frees award_key.
+    const updated = await tx.achievementAward.updateMany({
+      where: { id: found.id, revokedAt: null },
+      data: {
+        revokedAt,
+        revokedBy: actorUserId,
+        revokedReason: parsed.data.reason,
+        ...(isEvent ? { awardKey: null } : {}),
+      },
+    });
+    if (updated.count === 0) {
       return {
         ok: false,
         code: MUTATION_ERROR_CODES.ACHIEVEMENT_ALREADY_REVOKED,
         message: "teacher.achievements.already_revoked",
       };
     }
-
-    const revokedAt = new Date();
-    await tx.achievementAward.update({
-      where: { id: award.id },
-      data: {
-        revokedAt,
-        revokedBy: actorUserId,
-        revokedReason: parsed.data.reason,
-      },
-    });
+    const award = found;
 
     await writeAudit(tx, {
       actorUserId,
@@ -87,7 +132,11 @@ export async function revokeAward(
       entityType: AUDIT_ENTITY_TYPE.ACHIEVEMENT_AWARD,
       entityId: award.id,
       action: AUDIT_ACTION.ACHIEVEMENT_REVOKED,
-      newValue: { awardId: award.id, pupilId: award.pupilId },
+      newValue: {
+        awardId: award.id,
+        pupilId: award.pupilId,
+        ...(isEvent ? { points: award.points, ...(eventOn ? { eventOn } : {}) } : {}),
+      },
     });
 
     bricksInvalidation.pupilId = award.pupilId;
