@@ -50,5 +50,7 @@ export const pickGroupPointsMessages = (
   conditionAccumulation: getMessage(admin, "achievements.group_points_condition_accumulation"),
   conditionOnce: getMessage(admin, "achievements.group_points_condition_once"),
   conditionEvent: getMessage(admin, "achievements.group_points_condition_event"),
+  conditionMaxTemplate: getMessage(admin, "achievements.group_points_condition_max"),
   formError: getMessage(common, "errors.form"),
+  eventRangeError: getMessage(admin, "achievements.group_points_event_range"),
 });

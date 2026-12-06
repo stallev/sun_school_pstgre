@@ -2,8 +2,8 @@
 
 **Тип:** Contract  
 **Статус:** Canonical  
-**Версия:** 1.4  
-**Дата:** 2026-12-05  
+**Версия:** 1.4.2  
+**Дата:** 2026-12-06  
 **Волна:** W8-11  
 **Зависит от:** [`adr_012_achievements_and_penalties.md`](../../../prds/07_governance/adr_012_achievements_and_penalties.md), [`achievements_spec.md`](../../../my_specs/achievements_spec.md) (ДС-1…ДС-15, ШТ-1…ШТ-10, §7, §9), [`database_schema_v1.md`](../../../prds/03_data_model/database_schema_v1.md) §4, §6, [`bricks_ledger_contract.md`](./bricks_ledger_contract.md) §3, [`homework_check_contract.md`](./homework_check_contract.md) §5.5–§5.8, [`authorization_matrix.md`](../../../prds/04_authorization_privacy/authorization_matrix.md) (AZ-52…AZ-57), [`domain_invariants.md`](../../../prds/02_domain_model/domain_invariants.md) PKG-03, INV-17, INV-23  
 **Связанные документы:** [`change_log_contract.md`](./change_log_contract.md), [`deletion_requests_contract.md`](./deletion_requests_contract.md), [`achievements_screens_spec.md`](../specs/achievements_screens_spec.md), [`architecture_master_index.md`](../../../prds/architecture_master_index.md)  
@@ -59,7 +59,7 @@
 | Операция | Поле | Правило |
 |----------|------|---------|
 | `upsertAchievement` | `kind` | `REWARD` или `PENALTY`; после первой выдачи или штрафа не меняется |
-| | `maxManualPoints` | только `EVENT`: целое ≥ 1 или пусто; баллы уровня не больше него ([ADR-023](../../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md)) |
+| | `maxManualPoints` | только `EVENT`: целое ≥ 1 или пусто; баллы уровня не больше него ([ADR-023](../../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md)). Нарушение (не `EVENT`, < 1, дробь, баллы уровня выше) — `VALIDATION` с `fields.maxManualPoints`, ключ `admin.achievements.max_points_invalid`. Смена типа правила с `EVENT` на другой сбрасывает `max_manual_points` в `null` (поле не передано — сброс; максимум допустим только у `EVENT`) |
 | | тексты | `name` / `description` ru и en обязательны (ДС-9) |
 | | `ruleType`, `metric`, `threshold`, уровни | только для `REWARD`; у штрафа их нет, один уровень с `points < 0` |
 | | `points` уровня | награда: целое ≥ 0; штраф: целое < 0 |
@@ -128,7 +128,9 @@
 - **Разовое событие `EVENT`** (ADR-016 §4 п. 10): доказательства не требуются и не пишутся; выдача повторяема — `award_key` = `buildAchievementAwardKey` + ключ события `eventOn` (ADR-016 §10 Q-1, закрыт: ключ события = дата `eventOn` в поясе школы; повтор с той же датой → `CONFLICT`, проверка по `award_key` до записи; отзыв ключ освобождает, ADR-023 §4 п. 8); «обычные» баллы — эффективные баллы уровня 1 (`resolveEffectivePoints`) группы зачисления ученика на `eventOn`; потолок `points` — `max_manual_points`, а если он пуст — «обычные» (ADR-023 §4 п. 2–3); teacher должен быть назначен на эту группу, иначе `NOT_FOUND`; причина обязательна, как у любой ручной выдачи. Журнал `achievement.awarded`. Строка автоматически видна в редакторе баллов группы (уровень 1).
 - Подтверждение предложения — не ручная выдача: отдельная операция ([`achievement_suggestions_contract.md`](./achievement_suggestions_contract.md) §6.2), журнал `achievement.suggestion_confirmed`.
 - Отзыв: причина обязательна, баллы выходят из бонуса, строка не удаляется. Журнал `achievement.revoked`. Блокировка ученика и `updateMany where revoked_at IS NULL`. Для правил с доказательствами доказательства остаются, повторная выдача того же уровня за те же проверки невозможна (ДС-7). Для `EVENT` отзыв ставит `award_key = NULL`, дата хранится в `rule_snapshot.eventOn`.
-- **Кто отзывает.** Admin — любую выдачу. Teacher — только если выдача `MANUAL` и `EVENT`, выдана им самим, год `ACTIVE`, с `awarded_at` прошло не больше `EVENT_TEACHER_REVOKE_WINDOW_DAYS` = 7 суток и он учит ученика в этом году. Режим группы отзыву не мешает.
+- **Кто отзывает.** Admin — любую выдачу. Teacher — только если выдача `MANUAL` и `EVENT`, выдана им самим, год `ACTIVE`, с `awarded_at` прошло не больше `TEACHER_REVOKE_WINDOW_DAYS` = 7 суток и он учит ученика в этом году. Режим группы отзыву не мешает.
+- **Порядок проверок отзыва teacher** (первая сработавшая даёт код; тесты опираются на него): флаг → выдачи нет или ученик не в группах учителя в году выдачи — `NOT_FOUND` → `revoked_at` задан — `ACHIEVEMENT_ALREADY_REVOKED` → выдача не `MANUAL` или не `EVENT`, или `awarded_by` ≠ актор — `ACHIEVEMENT_REVOKE_NOT_ALLOWED` → год не `ACTIVE` — `ACHIEVEMENT_YEAR_CLOSED` → `now − awarded_at > 7 × 24 ч` — `ACHIEVEMENT_REVOKE_WINDOW_EXPIRED` (ровно 7 суток — ещё можно). Время — серверное. Повторная проверка `revoked_at` в `updateMany` (§9) даёт тот же `ACHIEVEMENT_ALREADY_REVOKED`. Admin проходит только флаг, `NOT_FOUND` и `ALREADY_REVOKED`.
+- **Право отзыва в панели.** `loadPupilAchievementPanel` для каждой выдачи возвращает `canRevoke` и `revokeUntil` (`awarded_at + 7 суток`, для admin — `null`), вычисленные той же чистой функцией, что и проверка отзыва; клиент их не считает.
 - Снимок события дополняется `maxPoints` и `eventOn`; `achievement.awarded` пишет `points`, `usualPoints`, `maxPoints`.
 
 ### 6.5 Штраф
@@ -156,6 +158,7 @@
 | Отзыв не разрешён | teacher: чужая выдача или не `EVENT` | `ACHIEVEMENT_REVOKE_NOT_ALLOWED` | `teacher.achievements.revoke_not_allowed` | отказ |
 | Окно отзыва прошло | teacher: больше 7 суток | `ACHIEVEMENT_REVOKE_WINDOW_EXPIRED` | `teacher.achievements.revoke_window_expired` | отказ |
 | Отзыв в закрытом году | teacher | `ACHIEVEMENT_YEAR_CLOSED` | `teacher.achievements.year_closed` | отказ |
+| Максимум каталога неверен | `upsertAchievement`: §5 `maxManualPoints` | `VALIDATION` (`fields.maxManualPoints`) | `admin.achievements.max_points_invalid` | каталог не изменён |
 | Мало уроков | отмечено < N | `ACHIEVEMENT_EVIDENCE_SHORT` | `teacher.achievements.evidence_short` | отказ |
 | Урок занят | факт уже в доказательствах уровня | `ACHIEVEMENT_EVIDENCE_TAKEN` | `teacher.achievements.evidence_taken` | отказ |
 | Дата события не подходит | `EVENT`: нет `eventOn`, дата вне года ученика, в будущем, нет зачисления на дату; либо `checkIds` / `eventOn` не для своего типа правила | `VALIDATION` (`fields.eventOn` / `fields.checkIds`) | `teacher.achievements.event_date_invalid` / `event_no_evidence` | отказ |
@@ -265,3 +268,5 @@
 | 2026-11-02 | v1.2.1 — P23-CU8: Q-1 закрыт (ключ события = дата `eventOn`), §5/§6.4/§9 уточнены |
 | 2026-11-05 | v1.3 — ADR-021: §6.1 строка `active_work`; с проверки в диалог попадают только `worship_recital` и `active_work`, use-case не меняется |
 | 2026-12-05 | v1.4 — ADR-023 (P30): четыре события и `max_manual_points`, выбор баллов, права по дате, отзыв своей выдачи, освобождение ключа события |
+| 2026-12-06 | v1.4.1 — Phase DoR audit P30: порядок проверок отзыва, `canRevoke` / `revokeUntil` панели, код и ключ неверного максимума; новые ключи `points_required`, `revoke_not_allowed`, `revoke_window_expired`, `teacher.achievements.year_closed` добавляются в задачах, вводящих код |
+| 2026-12-06 | v1.4.2 — §5: смена типа правила с `EVENT` на другой сбрасывает `max_manual_points` в `null`; константа окна отзыва — `TEACHER_REVOKE_WINDOW_DAYS` (как в коде) |

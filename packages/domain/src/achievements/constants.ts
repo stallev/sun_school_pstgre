@@ -33,3 +33,6 @@ export const ACHIEVEMENT_FACT_STATE = {
   SKIP: "skip",
 } as const;
 export type AchievementFactState = (typeof ACHIEVEMENT_FACT_STATE)[keyof typeof ACHIEVEMENT_FACT_STATE];
+
+/** Teacher may revoke their own EVENT award within this window (ADR-023 §4 п. 7). */
+export const TEACHER_REVOKE_WINDOW_DAYS = 7;

@@ -158,7 +158,7 @@ describe("loadCheckLessonMarks", () => {
       string,
       unknown
     >;
-    expect(awardWhere).not.toHaveProperty("revokedAt");
+    expect(awardWhere).toHaveProperty("revokedAt", null);
 
     expect(db.penalty.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

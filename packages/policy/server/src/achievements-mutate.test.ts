@@ -7,13 +7,16 @@ import {
   type UserRole,
 } from "@sunschool/domain";
 import {
+  canAwardEventInGrade,
   canAwardManually,
   canCopyGroupAchievementPoints,
   canResolveAchievementSuggestion,
   canRevokeAward,
   canSetGroupAchievementMode,
   canSetGroupAchievementPoints,
+  teacherRevokeUntil,
   type CanAwardManuallyFacts,
+  type CanRevokeAwardFacts,
   type CanResolveAchievementSuggestionFacts,
   type CanCopyGroupAchievementPointsFacts,
   type CanSetGroupAchievementModeFacts,
@@ -180,21 +183,77 @@ describe("canCopyGroupAchievementPoints (AZ-65)", () => {
   });
 });
 
-describe("canRevokeAward (AZ-54)", () => {
-  it("allows admin", () => {
-    expect(canRevokeAward(ctx([USER_ROLE.ADMIN]))).toEqual({ allowed: true });
+describe("canRevokeAward (AZ-54, ADR-023)", () => {
+  const NOW = new Date("2026-12-10T12:00:00.000Z");
+  const revokeFacts = (overrides: Partial<CanRevokeAwardFacts> = {}): CanRevokeAwardFacts => ({
+    awardExistsInOrganization: true,
+    teacherTeachesPupilInAwardYear: true,
+    alreadyRevoked: false,
+    isManualEvent: true,
+    awardedByActor: true,
+    academicYearStatus: ACADEMIC_YEAR_STATUS.ACTIVE,
+    awardedAt: new Date("2026-12-09T12:00:00.000Z"),
+    now: NOW,
+    ...overrides,
+  });
+  const teacher = ctx([USER_ROLE.TEACHER]);
+  const deny = (reason: string) => ({ allowed: false, reason });
+
+  it("allows admin on any award, even a foreign rule award in a closed year", () => {
+    expect(
+      canRevokeAward(
+        ctx([USER_ROLE.ADMIN]),
+        revokeFacts({ isManualEvent: false, awardedByActor: false, academicYearStatus: ACADEMIC_YEAR_STATUS.CLOSED }),
+      ),
+    ).toEqual({ allowed: true });
   });
 
-  it("forbids teacher", () => {
-    expect(canRevokeAward(ctx([USER_ROLE.TEACHER]))).toEqual(FORBIDDEN);
+  it("allows a teacher's own recent manual event award", () => {
+    expect(canRevokeAward(teacher, revokeFacts())).toEqual({ allowed: true });
   });
 
-  it("forbids a user without admin role", () => {
-    expect(canRevokeAward(ctx([]))).toEqual(FORBIDDEN);
+  it("allows a teacher exactly at 7 days and denies one millisecond later", () => {
+    const awardedAt = new Date(NOW.getTime() - 7 * 24 * 60 * 60 * 1000);
+    expect(canRevokeAward(teacher, revokeFacts({ awardedAt }))).toEqual({ allowed: true });
+    expect(canRevokeAward(teacher, revokeFacts({ awardedAt: new Date(awardedAt.getTime() - 1) }))).toEqual(
+      deny("REVOKE_WINDOW_EXPIRED"),
+    );
   });
 
-  it("forbids an inactive admin", () => {
-    expect(canRevokeAward(ctx([USER_ROLE.ADMIN], ACCOUNT_STATUS.DISABLED))).toEqual(FORBIDDEN);
+  it("denies another teacher's award and non-event awards", () => {
+    expect(canRevokeAward(teacher, revokeFacts({ awardedByActor: false }))).toEqual(deny("REVOKE_NOT_ALLOWED"));
+    expect(canRevokeAward(teacher, revokeFacts({ isManualEvent: false }))).toEqual(deny("REVOKE_NOT_ALLOWED"));
+  });
+
+  it("denies a closed year after ownership checks", () => {
+    expect(
+      canRevokeAward(teacher, revokeFacts({ academicYearStatus: ACADEMIC_YEAR_STATUS.CLOSED })),
+    ).toEqual(deny("YEAR_CLOSED"));
+  });
+
+  it("masks a missing award or a pupil outside the teacher's groups as NOT_FOUND", () => {
+    expect(canRevokeAward(teacher, revokeFacts({ awardExistsInOrganization: false }))).toEqual(NOT_FOUND);
+    expect(canRevokeAward(teacher, revokeFacts({ teacherTeachesPupilInAwardYear: false }))).toEqual(NOT_FOUND);
+  });
+
+  it("reports an already revoked award before other denials, for admin and teacher", () => {
+    expect(canRevokeAward(teacher, revokeFacts({ alreadyRevoked: true, awardedByActor: false }))).toEqual(
+      deny("ALREADY_REVOKED"),
+    );
+    expect(canRevokeAward(ctx([USER_ROLE.ADMIN]), revokeFacts({ alreadyRevoked: true }))).toEqual(
+      deny("ALREADY_REVOKED"),
+    );
+  });
+
+  it("forbids a user without a role and an inactive admin", () => {
+    expect(canRevokeAward(ctx([]), revokeFacts())).toEqual(FORBIDDEN);
+    expect(canRevokeAward(ctx([USER_ROLE.ADMIN], ACCOUNT_STATUS.DISABLED), revokeFacts())).toEqual(FORBIDDEN);
+  });
+
+  it("computes the revoke deadline as awarded_at plus 7 days", () => {
+    expect(teacherRevokeUntil(new Date("2026-12-01T00:00:00.000Z")).toISOString()).toBe(
+      "2026-12-08T00:00:00.000Z",
+    );
   });
 });
 
@@ -252,6 +311,34 @@ describe("canResolveAchievementSuggestion (AZ-66)", () => {
     expect(canResolveAchievementSuggestion(ctx([]), suggestionFacts())).toEqual(FORBIDDEN);
     expect(
       canResolveAchievementSuggestion(ctx([USER_ROLE.ADMIN], ACCOUNT_STATUS.DISABLED), suggestionFacts()),
+    ).toEqual(FORBIDDEN);
+  });
+});
+
+describe("canAwardEventInGrade (AZ-53)", () => {
+  it("allows admin without an assignment", () => {
+    expect(canAwardEventInGrade(ctx([USER_ROLE.ADMIN]), { teacherAssignedToEventGrade: false })).toEqual({
+      allowed: true,
+    });
+  });
+
+  it("allows an assigned teacher", () => {
+    expect(canAwardEventInGrade(ctx([USER_ROLE.TEACHER]), { teacherAssignedToEventGrade: true })).toEqual({
+      allowed: true,
+    });
+  });
+
+  it("masks a group the teacher does not teach as NOT_FOUND", () => {
+    expect(canAwardEventInGrade(ctx([USER_ROLE.TEACHER]), { teacherAssignedToEventGrade: false })).toEqual(
+      NOT_FOUND,
+    );
+  });
+
+  it("forbids a disabled account", () => {
+    expect(
+      canAwardEventInGrade(ctx([USER_ROLE.ADMIN], ACCOUNT_STATUS.DISABLED), {
+        teacherAssignedToEventGrade: true,
+      }),
     ).toEqual(FORBIDDEN);
   });
 });

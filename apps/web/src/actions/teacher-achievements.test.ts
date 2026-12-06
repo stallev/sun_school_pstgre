@@ -11,6 +11,7 @@ const mockAssertAwardManuallyAccess = vi.fn();
 const mockLoadManualAwardEvidence = vi.fn();
 const mockGetUiLocale = vi.fn();
 const mockGetSchoolTimezone = vi.fn();
+const mockRevokeAward = vi.fn();
 
 vi.mock("@/lib/auth/require-user", () => ({
   requireRole: (...args: unknown[]) => mockRequireRole(...args),
@@ -40,11 +41,15 @@ vi.mock("@/lib/i18n/get-school-timezone.server", () => ({
   getSchoolTimezone: () => mockGetSchoolTimezone(),
 }));
 
+vi.mock("@/data/achievements/revoke-award", () => ({
+  revokeAward: (...args: unknown[]) => mockRevokeAward(...args),
+}));
+
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));
 
-const { loadManualAwardEvidenceAction } = await import("./teacher-achievements");
+const { loadManualAwardEvidenceAction, revokeAwardFormAction } = await import("./teacher-achievements");
 
 describe("loadManualAwardEvidenceAction", () => {
   beforeEach(() => {
@@ -110,5 +115,63 @@ describe("loadManualAwardEvidenceAction", () => {
 
     expect(result).toEqual({ ok: true, data: evidencePayload });
     expect(mockLoadManualAwardEvidence).toHaveBeenCalledOnce();
+  });
+});
+
+describe("revokeAwardFormAction", () => {
+  const awardId = "99999999-9999-4999-8999-999999999999";
+  const buildForm = () => {
+    const form = new FormData();
+    form.set("awardId", awardId);
+    form.set("reason", "wrong pupil");
+    return form;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetPrisma.mockResolvedValue({});
+  });
+
+  it("requires teacher or admin and rejects other roles before touching data", async () => {
+    mockRequireRole.mockRejectedValue(new Error("FORBIDDEN"));
+
+    await expect(revokeAwardFormAction(null, buildForm())).rejects.toThrow("FORBIDDEN");
+    expect(mockRequireRole).toHaveBeenCalledWith(USER_ROLE.TEACHER, USER_ROLE.ADMIN);
+    expect(mockRevokeAward).not.toHaveBeenCalled();
+  });
+
+  it("returns ACHIEVEMENT_REVOKE_NOT_ALLOWED when teacher revokes a foreign award", async () => {
+    mockRequireRole.mockResolvedValue({ userId: actorUserId, roles: [USER_ROLE.TEACHER] });
+    const denied = {
+      ok: false,
+      code: MUTATION_ERROR_CODES.ACHIEVEMENT_REVOKE_NOT_ALLOWED,
+      message: "teacher.achievements.revoke.not_allowed",
+    };
+    mockRevokeAward.mockResolvedValue(denied);
+
+    const result = await revokeAwardFormAction(null, buildForm());
+
+    expect(result).toEqual(denied);
+    expect(mockRevokeAward).toHaveBeenCalledWith({}, actorUserId, { awardId, reason: "wrong pupil" });
+  });
+
+  it("returns NOT_FOUND when teacher cannot access the pupil of the award", async () => {
+    mockRequireRole.mockResolvedValue({ userId: actorUserId, roles: [USER_ROLE.TEACHER] });
+    const notFound = {
+      ok: false,
+      code: MUTATION_ERROR_CODES.NOT_FOUND,
+      message: "common.errors.not_found",
+    };
+    mockRevokeAward.mockResolvedValue(notFound);
+
+    expect(await revokeAwardFormAction(null, buildForm())).toEqual(notFound);
+  });
+
+  it("allows admin to revoke", async () => {
+    mockRequireRole.mockResolvedValue({ userId: actorUserId, roles: [USER_ROLE.ADMIN] });
+    mockRevokeAward.mockResolvedValue({ ok: true, data: { awardId } });
+
+    expect(await revokeAwardFormAction(null, buildForm())).toEqual({ ok: true, data: { awardId } });
+    expect(mockRevokeAward).toHaveBeenCalledOnce();
   });
 });

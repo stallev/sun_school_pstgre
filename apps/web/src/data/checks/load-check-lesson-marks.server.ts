@@ -5,6 +5,7 @@ import {
   getCalendarDateInTimeZone,
   PENALTY_STATUS,
   resolveEffectivePoints,
+  resolveEventPointsRange,
 } from "@sunschool/domain";
 import type { PrismaClient } from "@sunschool/db";
 import { readFeaturesAchievementsEnabled } from "@/data/achievements/achievement-feature.server";
@@ -83,6 +84,7 @@ export async function loadCheckLessonMarks(
         code: true,
         nameRu: true,
         nameEn: true,
+        maxManualPoints: true,
         tiers: { where: { tier: 1 } },
       },
     }),
@@ -127,14 +129,16 @@ export async function loadCheckLessonMarks(
       if (!tierRow) return [];
       const effective = resolveEffectivePoints(tierRow.points, overrides.get(`${row.id}:1`));
       const name = input.locale === "en" ? row.nameEn : row.nameRu;
+      const range = resolveEventPointsRange(effective, row.maxManualPoints);
       return [
         {
           achievementId: row.id,
           code: row.code,
           tier: 1,
           name,
-          catalogPoints: tierRow.points,
-          maxPoints: effective,
+          catalogPoints: effective,
+          usualPoints: range.usual,
+          maxPoints: range.max,
         },
       ];
     });
@@ -169,6 +173,7 @@ export async function loadCheckLessonMarks(
             pupilId: { in: pupilIds },
             achievementId: { in: achievementIds },
             academicYearId: input.academicYearId,
+            revokedAt: null,
             awardKey: { endsWith: awardKeySuffix },
           },
           select: { pupilId: true, achievementId: true },

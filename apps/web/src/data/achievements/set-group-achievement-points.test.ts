@@ -5,6 +5,7 @@ import {
   MUTATION_ERROR_CODES,
   USER_ROLE,
 } from "@sunschool/domain";
+import { ACHIEVEMENT_RULE_TYPE } from "@sunschool/domain";
 import { setGroupAchievementPoints } from "./set-group-achievement-points";
 
 const orgId = "33333333-3333-4333-8333-333333333333";
@@ -241,5 +242,80 @@ describe("setGroupAchievementPoints", () => {
 
     expect(result).toEqual({ ok: true, data: { changed: 0 } });
     expect(tx.gradeAchievementPoints.upsert).not.toHaveBeenCalled();
+  });
+
+  describe("EVENT override range (ADR-023 §4 п. 4)", () => {
+    const buildEventTx = (maxManualPoints: number | null) => {
+      const upsert = vi.fn();
+      const tx = {
+        appUser: {
+          findUnique: vi.fn().mockResolvedValue({
+            organizationId: orgId,
+            id: actorUserId,
+            status: ACCOUNT_STATUS.ACTIVE,
+            roles: [{ role: USER_ROLE.ADMIN }],
+          }),
+        },
+        academicYear: {
+          findFirst: vi.fn().mockResolvedValue({ id: academicYearId, status: ACADEMIC_YEAR_STATUS.ACTIVE }),
+        },
+        grade: { findFirst: vi.fn().mockResolvedValue({ id: gradeId }) },
+        teacherAssignment: { findFirst: vi.fn().mockResolvedValue(null) },
+        appSetting: { findUnique: vi.fn().mockResolvedValue({ value: true }) },
+        $queryRaw: vi.fn().mockResolvedValue([{ id: settingsId }]),
+        achievement: {
+          findMany: vi.fn().mockResolvedValue([
+            {
+              id: achievementId,
+              ruleType: ACHIEVEMENT_RULE_TYPE.EVENT,
+              maxManualPoints,
+              threshold: null,
+              tiers: [{ tier: 1, points: 6 }],
+            },
+          ]),
+        },
+        gradeAchievementPoints: { findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn(), upsert },
+        auditLog: { create: vi.fn() },
+      };
+      const db = {
+        $transaction: vi.fn(async (fn: (inner: typeof tx) => Promise<unknown>) => fn(tx)),
+      };
+      return { db, upsert };
+    };
+
+    it("rejects an override above the maximum atomically", async () => {
+      const { db, upsert } = buildEventTx(15);
+      const result = await setGroupAchievementPoints(db as never, actorUserId, {
+        gradeId,
+        academicYearId,
+        items: [{ achievementId, tier: 1, points: 16 }],
+      });
+      expect(result).toMatchObject({
+        ok: false,
+        code: MUTATION_ERROR_CODES.ACHIEVEMENT_GROUP_POINTS_INVALID,
+      });
+      expect(upsert).not.toHaveBeenCalled();
+    });
+
+    it("rejects 0 for an event and accepts the maximum", async () => {
+      const zero = buildEventTx(15);
+      const rejected = await setGroupAchievementPoints(zero.db as never, actorUserId, {
+        gradeId,
+        academicYearId,
+        items: [{ achievementId, tier: 1, points: 0 }],
+      });
+      expect(rejected).toMatchObject({
+        ok: false,
+        code: MUTATION_ERROR_CODES.ACHIEVEMENT_GROUP_POINTS_INVALID,
+      });
+
+      const atMax = buildEventTx(15);
+      const accepted = await setGroupAchievementPoints(atMax.db as never, actorUserId, {
+        gradeId,
+        academicYearId,
+        items: [{ achievementId, tier: 1, points: 15 }],
+      });
+      expect(accepted).toEqual({ ok: true, data: { changed: 1 } });
+    });
   });
 });

@@ -30,7 +30,7 @@ Agents must not treat Next.js 15 `middleware.ts` as the canonical interception f
 
 | Policy | Value |
 |--------|-------|
-| **Next.js version** | **16.4, exact patch pin** — current pin **`16.4.4`** (`next`, `@next/env`, `eslint-config-next`). In `apps/web` `package.json`: `"next": "16.4.<patch>"` (no caret). Align `@next/third-parties` and `eslint-config-next` to the **same** patch. Bump 16.4 security/patch pins in the **same task**. **16.5+** requires an ADR amend. |
+| **Next.js version** | **16.4, exact patch pin** — current pin **`16.5.0`** (security advisory fixed only in 16.5.0; no 16.4.x patch exists — amended 2026-12-06) (`next`, `@next/env`, `eslint-config-next`). In `apps/web` `package.json`: `"next": "16.4.<patch>"` (no caret). Align `@next/third-parties` and `eslint-config-next` to the **same** patch. Bump 16.4 security/patch pins in the **same task**. **16.6+** requires an ADR amend. |
 | **React** | 19.x (peer of Next 16.4) |
 | **Hosting** | Vercel |
 | **Bundler** | Turbopack default (`next dev`, `next build`) |

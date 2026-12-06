@@ -3,11 +3,13 @@ import "server-only";
 import {
   AUDIT_ACTION,
   AUDIT_ENTITY_TYPE,
+  ACHIEVEMENT_RULE_TYPE,
   AUDIT_SOURCE,
   GROUP_ACHIEVEMENT_PENALTY_TIER,
   MUTATION_ERROR_CODES,
   parseSetGroupAchievementPointsInput,
   type GroupAchievementPointsItem,
+  type MutationErr,
   type MutationResult,
   type SetGroupAchievementPointsInput,
 } from "@sunschool/domain";
@@ -26,6 +28,8 @@ type Tx = Prisma.TransactionClient;
 
 type CatalogAchievement = {
   id: string;
+  ruleType: string;
+  maxManualPoints: number | null;
   threshold: number | null;
   tiers: { tier: number; points: number }[];
 };
@@ -68,11 +72,40 @@ async function loadCatalogAchievements(
     where: { id: { in: achievementIds } },
     select: {
       id: true,
+      ruleType: true,
+      maxManualPoints: true,
       threshold: true,
       tiers: { select: { tier: true, points: true } },
     },
   });
   return new Map(rows.map((row) => [row.id, row]));
+}
+
+/** ADR-023 §4 п. 4 — an EVENT override is 1…max (no upper bound while the catalog maximum is empty). */
+function isEventOverrideOutOfRange(
+  achievement: CatalogAchievement,
+  tier: number,
+  points: number | null,
+): boolean {
+  if (points === null || tier === GROUP_ACHIEVEMENT_PENALTY_TIER) return false;
+  if (achievement.ruleType !== ACHIEVEMENT_RULE_TYPE.EVENT) return false;
+  if (points < 1) return true;
+  return achievement.maxManualPoints !== null && points > achievement.maxManualPoints;
+}
+
+/** Maps errors thrown by `applyGroupAchievementPointsItems` to a business result; rethrows others. */
+export function groupPointsErrorToMutation(error: unknown): MutationErr {
+  if (error instanceof Error && error.message === MUTATION_ERROR_CODES.ACHIEVEMENT_GROUP_POINTS_INVALID) {
+    return {
+      ok: false,
+      code: MUTATION_ERROR_CODES.ACHIEVEMENT_GROUP_POINTS_INVALID,
+      message: "admin.achievements.group_points_event_range",
+    };
+  }
+  if (error instanceof Error && error.message === MUTATION_ERROR_CODES.VALIDATION) {
+    return { ok: false, code: MUTATION_ERROR_CODES.VALIDATION, message: "common.errors.validation" };
+  }
+  throw error;
 }
 
 function validateCatalogTier(
@@ -93,6 +126,15 @@ export async function applyGroupAchievementPointsItems(
     const achievement = catalog.get(item.achievementId);
     if (!validateCatalogTier(achievement, item.tier)) {
       throw new Error(MUTATION_ERROR_CODES.VALIDATION);
+    }
+  }
+  for (const item of items) {
+    const achievement = catalog.get(item.achievementId);
+    if (!achievement) {
+      throw new Error(MUTATION_ERROR_CODES.VALIDATION);
+    }
+    if (isEventOverrideOutOfRange(achievement, item.tier, item.points)) {
+      throw new Error(MUTATION_ERROR_CODES.ACHIEVEMENT_GROUP_POINTS_INVALID);
     }
   }
 
@@ -232,14 +274,7 @@ export async function setGroupAchievementPoints(
 
       return { ok: true, data: { changed: changes.length } };
     } catch (error) {
-      if (error instanceof Error && error.message === MUTATION_ERROR_CODES.VALIDATION) {
-        return {
-          ok: false,
-          code: MUTATION_ERROR_CODES.VALIDATION,
-          message: "common.errors.validation",
-        };
-      }
-      throw error;
+      return groupPointsErrorToMutation(error);
     }
   });
 }

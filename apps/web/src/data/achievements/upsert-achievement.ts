@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import {
   ACHIEVEMENT_KIND,
+  ACHIEVEMENT_RULE_TYPE,
   AUDIT_ACTION,
   AUDIT_ENTITY_TYPE,
   AUDIT_SOURCE,
@@ -32,6 +33,8 @@ const upsertRewardSchema = z
     ruleType: z.string().trim().min(1),
     metric: z.string().trim().min(1),
     tiers: z.array(tierInputSchema).min(1).max(3),
+    /** Absent = unchanged; empty / null = clear. Checked in `resolveMaxManualPoints` (contract §5). */
+    maxManualPoints: z.union([z.string(), z.number(), z.null()]).optional(),
   })
   .strict();
 
@@ -45,6 +48,33 @@ const upsertPenaltySchema = z
     maxPoints: z.coerce.number().int().min(1),
   })
   .strict();
+
+const MAX_POINTS_INVALID = "admin.achievements.max_points_invalid";
+
+type MaxManualPointsResult = { ok: true; value: number | null | undefined } | { ok: false };
+
+/** contract §5 — `maxManualPoints`: EVENT only, integer ≥ 1 or empty, tier points not above it. */
+export function resolveMaxManualPoints(
+  raw: string | number | null | undefined,
+  ruleType: string,
+  tiers: readonly { points: number }[],
+  existingMax: number | null | undefined = null,
+): MaxManualPointsResult {
+  if (raw === undefined) {
+    // Field absent = unchanged, but the stored max must still hold for the effective type and tiers.
+    if (ruleType !== ACHIEVEMENT_RULE_TYPE.EVENT) {
+      return { ok: true, value: existingMax == null ? undefined : null };
+    }
+    if (existingMax != null && tiers.some((tier) => tier.points > existingMax)) return { ok: false };
+    return { ok: true, value: undefined };
+  }
+  if (raw === null || (typeof raw === "string" && raw.trim() === "")) return { ok: true, value: null };
+  const value = typeof raw === "number" ? raw : Number(raw.trim());
+  if (!Number.isInteger(value) || value < 1) return { ok: false };
+  if (ruleType !== ACHIEVEMENT_RULE_TYPE.EVENT) return { ok: false };
+  if (tiers.some((tier) => tier.points > value)) return { ok: false };
+  return { ok: true, value };
+}
 
 function slugCodeFromName(nameEn: string): string {
   const base = nameEn
@@ -147,6 +177,21 @@ export async function upsertAchievementInTransaction(
       const rewardInput = input as z.infer<typeof upsertRewardSchema>;
       const descriptionRu = rewardInput.descriptionRu?.trim() || rewardInput.nameRu;
       const descriptionEn = rewardInput.descriptionEn?.trim() || rewardInput.nameEn;
+      const effectiveRuleType = kindLocked && existing ? existing.ruleType : rewardInput.ruleType;
+      const maxPoints = resolveMaxManualPoints(
+        rewardInput.maxManualPoints,
+        effectiveRuleType,
+        rewardInput.tiers,
+        existing?.maxManualPoints,
+      );
+      if (!maxPoints.ok) {
+        return {
+          ok: false,
+          code: MUTATION_ERROR_CODES.VALIDATION,
+          message: MAX_POINTS_INVALID,
+          fields: { maxManualPoints: MAX_POINTS_INVALID },
+        };
+      }
       const definition = {
         nameRu: rewardInput.nameRu,
         nameEn: rewardInput.nameEn,
@@ -156,6 +201,7 @@ export async function upsertAchievementInTransaction(
         ruleType: kindLocked && existing ? existing.ruleType : rewardInput.ruleType,
         metric: kindLocked && existing ? existing.metric : rewardInput.metric,
         threshold: null,
+        ...(maxPoints.value === undefined ? {} : { maxManualPoints: maxPoints.value }),
       };
       if (existing) {
         await tx.achievement.update({ where: { id: existing.id }, data: definition });

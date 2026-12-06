@@ -22,7 +22,9 @@ export const formatGroupPointsCondition = (
     case ACHIEVEMENT_RULE_TYPE.ONCE:
       return messages.conditionOnce;
     case ACHIEVEMENT_RULE_TYPE.EVENT:
-      return messages.conditionEvent;
+      return row.maxManualPoints === null
+        ? messages.conditionEvent
+        : `${messages.conditionEvent} · ${fillMessage(messages.conditionMaxTemplate, { max: row.maxManualPoints })}`;
     default:
       return row.conditionLabel;
   }

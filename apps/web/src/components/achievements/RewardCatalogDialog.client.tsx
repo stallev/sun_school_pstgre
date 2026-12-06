@@ -15,6 +15,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { ACHIEVEMENT_RULE_TYPE } from "@sunschool/domain";
+import { AlertText } from "@/components/atoms";
+import { resolveMessageKey } from "@/lib/messages/resolve-message-key";
 import type { CatalogRowDto } from "@/lib/achievements/catalog-display";
 import type { AchievementsCatalogMessages } from "@/lib/messages/pick-achievements-catalog-messages.server";
 import type { Dictionary } from "@/lib/messages/get-dictionary";
@@ -49,6 +52,12 @@ export const RewardCatalogDialog = ({
     onSuccess: () => onOpenChange(false),
   });
 
+  const isEvent = row?.ruleType === ACHIEVEMENT_RULE_TYPE.EVENT;
+  const maxManualPointsError =
+    state && !state.ok && state.fields?.maxManualPoints
+      ? resolveMessageKey(dictionaries, state.fields.maxManualPoints)
+      : null;
+
   const title = row ? messages.rewardDialogEdit : messages.rewardDialogCreate;
 
   return (
@@ -61,16 +70,16 @@ export const RewardCatalogDialog = ({
         <form action={formAction} className="mt-5 space-y-4" aria-busy={pending}>
           {row ? <input type="hidden" name="achievementId" value={row.id} /> : null}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-hint text-sm">
               <span>{messages.fieldName}</span>
               <Input name="nameRu" required defaultValue={row?.nameRu ?? ""} disabled={pending} />
             </label>
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-hint text-sm">
               <span>{messages.fieldNameEn}</span>
               <Input name="nameEn" required defaultValue={row?.nameEn ?? ""} disabled={pending} />
             </label>
           </div>
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-hint text-sm">
             <span>{messages.fieldCategory}</span>
             <FormSelect
               name="category"
@@ -127,6 +136,23 @@ export const RewardCatalogDialog = ({
               {messages.fieldTiersHint}
             </ContentText>
           </div>
+          {isEvent ? (
+            <label className="grid gap-hint text-sm">
+              <span>{messages.fieldMaxManualPoints}</span>
+              <Input
+                name="maxManualPoints"
+                inputMode="numeric"
+                className="tabular-nums sm:w-32"
+                defaultValue={row?.maxManualPoints == null ? "" : String(row.maxManualPoints)}
+                aria-invalid={maxManualPointsError ? true : undefined}
+                disabled={pending}
+              />
+              {maxManualPointsError ? <AlertText>{maxManualPointsError}</AlertText> : null}
+              <ContentText tone="muted" className="text-sm">
+                {messages.fieldMaxManualPointsHint}
+              </ContentText>
+            </label>
+          ) : null}
           <DialogFooter className="pt-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>
               {messages.cancelLabel}

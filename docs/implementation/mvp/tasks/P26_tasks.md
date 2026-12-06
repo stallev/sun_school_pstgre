@@ -20,7 +20,7 @@
 
 - [x] ADR-019; shell §8, R-15; change log §4.1; analytics R-21…R-24; check flow R-19; UX-03 D-17, D-18; UI states D23; Lab §5.3 — существуют — 2026-11-04 · подготовка P26
 - [x] Задачи ниже ссылаются на `§`-якоря, называют Files, Acceptance и Paths; T3 — свой CU; CU ≤ ~400 строк
-- [x] `Проверено по`: `@base-ui/react` (`Popover`) — версия по `apps/web/package.json`; Next.js `16.4.4` (`cookies()`, `cache()`); `@prisma/adapter-pg` / `pg-pool` — по `package.json`; Context7 не вызывался: новых зависимостей нет
+- [x] `Проверено по`: `@base-ui/react` (`Popover`) — версия по `apps/web/package.json`; Next.js `16.5.0` (`cookies()`, `cache()`); `@prisma/adapter-pg` / `pg-pool` — по `package.json`; Context7 не вызывался: новых зависимостей нет
 - [ ] Open questions: Q-1 (порядок стихов) закрыт в CU9 (по книгам + «по урокам»); Q-2 закрыт в CU1 (Change log); Q-3, Q-4 — не блокируют
 - [x] Прототип обновлён: «Сегодня» в календаре, «Техническая запись» в журнале, фильтр по группе и «Показать ещё» в «Ученики», «Регулярно ходят: N из M», «Уроки 1, 3», подсказка у правого края
 

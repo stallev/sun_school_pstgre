@@ -36,5 +36,7 @@ export type GroupPointsMessages = {
   conditionAccumulation: string;
   conditionOnce: string;
   conditionEvent: string;
+  conditionMaxTemplate: string;
   formError: string;
+  eventRangeError: string;
 };

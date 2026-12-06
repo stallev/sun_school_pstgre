@@ -6,11 +6,22 @@ export type ManualAwardAchievementOption = {
   achievementId: string;
   tier: number;
   label: string;
+  /** Group points of the tier (override or catalog); the cap for non-event achievements. */
   catalogPoints: number;
+  /** ADR-023: pre-filled value (events: `min(group points, max)`; otherwise group points). */
+  usualPoints: number;
+  /** ADR-023: upper bound for the points field (events: type maximum or group points). */
+  maxPoints: number;
   evidenceNeed: number;
   /** Repeatable event (`EVENT`): date field instead of lessons (ADR-016). */
   isEvent: boolean;
 };
+
+/** Fields the points input needs: shared by the full award dialog and the check-lesson dialog. */
+export type ManualAwardPointsRange = Pick<
+  ManualAwardAchievementOption,
+  "isEvent" | "catalogPoints" | "usualPoints" | "maxPoints"
+>;
 
 export type ManualAwardEvidenceOption = {
   checkId: string;

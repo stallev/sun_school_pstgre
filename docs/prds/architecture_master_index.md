@@ -74,7 +74,7 @@
 | ADR-020 Подсказки «?» везде (`TermLabel`), словарь по срезам, остатки журнала и форматов | [`07_governance/adr_020_term_hints_everywhere_and_audit_polish.md`](./07_governance/adr_020_term_hints_everywhere_and_audit_polish.md) | P27 | Canonical; код не начат |
 | ADR-021 Отметки достижения и штрафа с проверки ДЗ | [`07_governance/adr_021_check_lesson_marks.md`](./07_governance/adr_021_check_lesson_marks.md) | реализовано (P27+) | Canonical |
 | ADR-022 Оболочка по ширине (сайдбар с `xl`), токены интервалов, поля 40,5 / 36 px, сетка форм, «воздух», правила «?» | [`07_governance/adr_022_responsive_shell_spacing_and_density.md`](./07_governance/adr_022_responsive_shell_spacing_and_density.md) |
-| ADR-023 Баллы события по выбору учителя и отзыв своей выдачи | [`07_governance/adr_023_event_points_range_and_teacher_revoke.md`](./07_governance/adr_023_event_points_range_and_teacher_revoke.md) | P30 | Canonical; реализация не начата |
+| ADR-023 Баллы события по выбору учителя и отзыв своей выдачи | [`07_governance/adr_023_event_points_range_and_teacher_revoke.md`](./07_governance/adr_023_event_points_range_and_teacher_revoke.md) | P30 | Canonical; реализован (P30, 2026-12-06) |
 | Authorization matrix | [`04_authorization_privacy/authorization_matrix.md`](./04_authorization_privacy/authorization_matrix.md) | W5-02 | Canonical |
 | Auth runtime spec | [`05_runtime/auth_runtime_spec.md`](./05_runtime/auth_runtime_spec.md) | W5-08 | Canonical |
 | Policy enforcement, privacy handling, runtime README / backend / monorepo packages / cache policy | — | W5-01, W5-03…W5-07, W5-09 | Не требуется на lean (покрыто ADR-001/002/003, `authorization_matrix`, контрактами W8) |

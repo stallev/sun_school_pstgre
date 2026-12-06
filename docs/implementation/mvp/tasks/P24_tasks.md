@@ -20,7 +20,7 @@
 
 - [x] ADR-017; spec проверки §5.2, §5.2а, §5.3, §5.5, §5.7, R-11…R-14; UX-06 §7.1; UX-05 D14; оболочка §5 шаг 4а, §6.1а, §6.5, R-9, R-11, R-12; UX-03 D-14, D-15; UX-02 §3; Lab §5.3–§5.4; контракт школы §5.6a, §5.12; AZ-20a; код журнала `school.pupil_birth_date_updated` — существуют — 2026-11-03 · architect · подготовка P24
 - [x] Задачи ниже ссылаются на `§`-якоря, называют Files, Acceptance и Paths; T3 — свой CU; CU ≤ ~400 строк (CU3 — массовая замена размеров, ориентир по hand-written строкам без снапшотов)
-- [x] `Проверено по`: Next.js `16.4.4` (`cookies()`), Sonner `2.0.8` (`position`, `icons`, `toastOptions.classNames`), `@base-ui/react` `1.9.0`, `lucide-react` `1.55.0` (`CircleCheck`, `CircleAlert`, `PanelLeftClose`, `PanelLeftOpen`, `Cake`) — ADR-017
+- [x] `Проверено по`: Next.js `16.5.0` (`cookies()`), Sonner `2.0.8` (`position`, `icons`, `toastOptions.classNames`), `@base-ui/react` `1.9.0`, `lucide-react` `1.55.0` (`CircleCheck`, `CircleAlert`, `PanelLeftClose`, `PanelLeftOpen`, `Cake`) — ADR-017
 - [x] Open questions: блокирующих нет (Q-1 фазы — проверка гипотезы Enter воспроизведением, закрывается тестом CU1)
 - [x] Прототип (`vCheck`, `vCalendar`, `vGroup`, оболочка, `toast()`) и parity-строки обновлены в том же подготовительном шаге
 

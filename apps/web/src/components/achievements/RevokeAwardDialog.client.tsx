@@ -28,6 +28,7 @@ type RevokeAwardDialogProps = {
   achievementName: string;
   tier: number;
   points: number;
+  isEvent: boolean;
   messages: TeacherAchievementsMessages;
   dictionaries: Record<string, Dictionary>;
   formError: string;
@@ -41,6 +42,7 @@ export const RevokeAwardDialog = ({
   achievementName,
   tier,
   points,
+  isEvent,
   messages,
   dictionaries,
   formError,
@@ -71,8 +73,14 @@ export const RevokeAwardDialog = ({
           <input type="hidden" name="awardId" value={awardId} />
           <ul className="space-y-1.5 text-sm text-ink-2">
             <li>— {fillMessage(messages.revokeBullet1Template, { points })}</li>
-            <li>— {messages.revokeBullet2}</li>
-            <li>— {messages.revokeBullet3}</li>
+            {isEvent ? (
+              <li>— {messages.revokeEventBullet}</li>
+            ) : (
+              <>
+                <li>— {messages.revokeBullet2}</li>
+                <li>— {messages.revokeBullet3}</li>
+              </>
+            )}
           </ul>
           <label className="grid gap-1">
             <ContentText className="text-sm font-medium text-ink">{messages.awardReasonLabel}</ContentText>

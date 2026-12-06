@@ -20,7 +20,7 @@
 
 - [x] ADR-018; analytics spec §3.1, R-17…R-20; check flow R-18; shell §8, R-14; UX-03 D-17, D-18; UI states D22; Lab §5.3 (`TermHint`); copy guideline (стоп-слова) — существуют — 2026-11-03 · подготовка P25
 - [x] Задачи ниже ссылаются на `§`-якоря, называют Files, Acceptance и Paths; T3 — свой CU; CU ≤ ~400 строк
-- [x] `Проверено по`: `@base-ui/react` (`Popover`, используется в `ui/score-cell.tsx`) — версия по `apps/web/package.json`; Next.js `16.4.4` (`cookies()`); Context7 не вызывался: новых зависимостей нет
+- [x] `Проверено по`: `@base-ui/react` (`Popover`, используется в `ui/score-cell.tsx`) — версия по `apps/web/package.json`; Next.js `16.5.0` (`cookies()`); Context7 не вызывался: новых зависимостей нет
 - [x] Open questions: Q-1 (причина падений) закрыт по Sentry 2026-11-03; Q-2, Q-3 — не блокируют (предложения по умолчанию в фазе); Q-4 закрыт 2026-11-04 ([`sentry_issues_2026-11-04_30m.md`](../../../reports/sentry_issues_2026-11-04_30m.md)): `-1Y`, `-2C`, `-Q`, `-3` не растут; повтор `-2D` — вне CU
 - [x] Прототип обновлён: `termHint()`, «регулярно ходят», «из 10», «% к прошлому году», сворачиваемый «Как мы считали», поиск учеников, подписи проверки ДЗ
 

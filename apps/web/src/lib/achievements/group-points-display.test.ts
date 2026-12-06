@@ -19,6 +19,7 @@ const row = (overridePoints: number | null, globalPoints = 10): GroupPointsTable
   tierLength: 5,
   description: null,
   isActive: true,
+  maxManualPoints: null,
   globalPoints,
   overridePoints,
   isPenalty: false,
@@ -39,6 +40,7 @@ describe("formatGroupPointsCondition", () => {
     conditionAccumulation: "{length} in total",
     conditionOnce: "Once",
     conditionEvent: "Each recital",
+    conditionMaxTemplate: "maximum {max}",
   } as GroupPointsMessages;
 
   it("formats each reward rule type with its tier length", () => {
@@ -55,6 +57,15 @@ describe("formatGroupPointsCondition", () => {
     expect(
       formatGroupPointsCondition({ ...row(null), ruleType: ACHIEVEMENT_RULE_TYPE.EVENT }, messages),
     ).toBe("Each recital");
+  });
+
+  it("adds the teacher maximum to an event condition", () => {
+    expect(
+      formatGroupPointsCondition(
+        { ...row(null), ruleType: ACHIEVEMENT_RULE_TYPE.EVENT, maxManualPoints: 15 },
+        messages,
+      ),
+    ).toBe("Each recital · maximum 15");
   });
 
   it("keeps the catalog text for penalties", () => {

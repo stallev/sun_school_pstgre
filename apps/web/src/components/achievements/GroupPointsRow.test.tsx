@@ -19,6 +19,8 @@ const messages = {
   detailsHide: "Hide description",
   noDescription: "No description yet",
   conditionSeries: "{length} in a row",
+  conditionEvent: "Each recital",
+  conditionMaxTemplate: "maximum {max}",
 } as GroupPointsMessages;
 
 const row: GroupPointsTableRowDto = {
@@ -32,6 +34,7 @@ const row: GroupPointsTableRowDto = {
   tierLength: 5,
   description: null,
   isActive: true,
+  maxManualPoints: null,
   globalPoints: 10,
   overridePoints: 4,
   isPenalty: false,
@@ -125,6 +128,30 @@ describe("GroupPointsRow read-only group column", () => {
     expect(container.textContent).toContain("+10");
     expect(container.textContent).toContain("+4");
     expect(container.querySelector("table")).toBeNull();
+  });
+
+  it("shows the event maximum in the condition column and the field error", async () => {
+    await act(async () => {
+      root.render(
+        <table>
+          <tbody>
+            <GroupPointsRow
+              row={{ ...row, ruleType: "EVENT", tierLength: 1, maxManualPoints: 15 }}
+              draftValue="16"
+              fieldError="Not above 15"
+              canEdit
+              differs
+              messages={messages}
+              onDraftChange={() => {}}
+              onReset={() => {}}
+            />
+          </tbody>
+        </table>,
+      );
+    });
+    const cells = container.querySelectorAll("td");
+    expect(cells[2]?.textContent).toBe("Each recital · maximum 15");
+    expect(cells[4]?.textContent).toContain("Not above 15");
   });
 
   it("expands the earning description on demand", async () => {

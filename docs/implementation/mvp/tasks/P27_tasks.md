@@ -20,7 +20,7 @@
 
 - [x] ADR-020; UX-03 D-17, D-19; Lab §5.3; change log §4.1; analytics R-25; shell R-16; UI states D24 — существуют — 2026-11-04 · подготовка P27
 - [x] Задачи ниже ссылаются на `§`-якоря, называют Files, Acceptance и Paths; CU ≤ ~400 строк
-- [x] `Проверено по`: `@base-ui/react` (`Popover`) — версия по `apps/web/package.json`; Next.js `16.4.4`; новых зависимостей нет; Context7 не вызывался
+- [x] `Проверено по`: `@base-ui/react` (`Popover`) — версия по `apps/web/package.json`; Next.js `16.5.0`; новых зависимостей нет; Context7 не вызывался
 - [ ] Open questions: Q-1 (формулировки) — черновики в phase description, правка не блокирует; Q-2 (источник «урок 0») закрывается в CU5; Q-3, Q-4 — не блокируют
 - [x] Прототип обновлён: `termLabel()` в ключевых местах (см. Change log)
 

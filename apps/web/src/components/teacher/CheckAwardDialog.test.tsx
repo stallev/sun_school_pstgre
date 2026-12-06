@@ -9,6 +9,8 @@ import commonRu from "@/lib/messages/ru/common.json";
 import teacherRu from "@/lib/messages/ru/teacher.json";
 import {
   ACTIVE_WORK_ACHIEVEMENT_CODE,
+  LESSON_TALK_ACHIEVEMENT_CODE,
+  SCRIPTURE_RECITAL_ACHIEVEMENT_CODE,
   WORSHIP_RECITAL_ACHIEVEMENT_CODE,
 } from "@/lib/achievements/catalog-display";
 import { pickTeacherAchievementsMessages } from "@/lib/messages/pick-teacher-achievements-messages.server";
@@ -27,12 +29,31 @@ const achievementMessages = pickTeacherAchievementsMessages(teacherRu);
 
 const awardOptions = [
   {
+    achievementId: "ach-scripture",
+    code: SCRIPTURE_RECITAL_ACHIEVEMENT_CODE,
+    tier: 1,
+    name: "Стих из Писания",
+    catalogPoints: 6,
+    usualPoints: 6,
+    maxPoints: 15,
+  },
+  {
     achievementId: "ach-worship",
     code: WORSHIP_RECITAL_ACHIEVEMENT_CODE,
     tier: 1,
     name: "Стихотворение",
     catalogPoints: 5,
-    maxPoints: 5,
+    usualPoints: 5,
+    maxPoints: 10,
+  },
+  {
+    achievementId: "ach-talk",
+    code: LESSON_TALK_ACHIEVEMENT_CODE,
+    tier: 1,
+    name: "Рассказ на уроке",
+    catalogPoints: 5,
+    usualPoints: 5,
+    maxPoints: 10,
   },
   {
     achievementId: "ach-active",
@@ -40,6 +61,7 @@ const awardOptions = [
     tier: 1,
     name: "Активная работа",
     catalogPoints: 3,
+    usualPoints: 3,
     maxPoints: 3,
   },
 ] as const;
@@ -83,11 +105,32 @@ describe("CheckAwardDialog", () => {
     });
   };
 
-  it("lists both check-lesson award codes", () => {
+  it("lists all four check-lesson events", () => {
     renderDialog();
     const text = document.body.textContent ?? "";
+    expect(text).toContain("Стих из Писания");
     expect(text).toContain("Стихотворение");
+    expect(text).toContain("Рассказ на уроке");
     expect(text).toContain("Активная работа");
+  });
+
+  it("shows the usual and maximum points hint and no date caption for a recital", () => {
+    renderDialog();
+    expect(document.body.textContent).toContain("Обычно 6, максимум 15");
+    expect(document.body.textContent).toContain(achievementMessages.awardEventDateLabel);
+  });
+
+  it("hides the date field for the lesson talk and shows the lesson date", () => {
+    renderDialog();
+    const talkRadio = document.body.querySelector(
+      `input[value="${LESSON_TALK_ACHIEVEMENT_CODE}"]`,
+    ) as HTMLInputElement | null;
+    act(() => {
+      talkRadio!.click();
+    });
+    expect(document.body.textContent).toContain("15 января");
+    expect(document.body.textContent).not.toContain(achievementMessages.awardEventDateLabel);
+    expect(document.body.textContent).toContain("Обычно 5, максимум 10");
   });
 
   it("hides event date field for active work and shows lesson date caption", () => {

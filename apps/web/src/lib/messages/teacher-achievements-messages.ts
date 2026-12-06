@@ -35,6 +35,9 @@ export type TeacherAchievementsMessages = {
   awardPupilLabel: string;
   awardPointsLabel: string;
   awardPointsHintTemplate: string;
+  awardPointsHintEventTemplate: string;
+  awardPointsRequired: string;
+  awardPointsExceedMaxTemplate: string;
   awardAchievementLabel: string;
   awardEvidenceLabel: string;
   awardEvidenceHint: string;
@@ -49,6 +52,8 @@ export type TeacherAchievementsMessages = {
   revokeBullet1Template: string;
   revokeBullet2: string;
   revokeBullet3: string;
+  revokeEventBullet: string;
+  revokeUntilTemplate: string;
   revokeReasonPlaceholder: string;
   revokeSubmit: string;
   toastAwardRevoked: string;

@@ -17,6 +17,7 @@ import type {
   PupilPenaltyRow,
   PupilSuggestionRow,
 } from "@/lib/achievements/pupil-achievement-panel-types";
+import { fillMessage } from "@/lib/messages/fill-message";
 import { formatTierLabel } from "@/lib/achievements/format-tier-label";
 import type { ManualAwardFormData } from "@/lib/achievements/manual-award-types";
 import type { PupilPenaltyFormData } from "@/lib/achievements/pupil-penalty-form-types";
@@ -153,9 +154,16 @@ export const PupilAchievementPanelContent = ({
                     </ContentText>
                   </div>
                   {row.canRevoke ? (
-                    <Button type="button" variant="ghost" onClick={() => setRevokeAward(row)}>
-                      {messages.revokeButton}
-                    </Button>
+                    <div className="flex flex-col items-end gap-hint">
+                      <Button type="button" variant="ghost" onClick={() => setRevokeAward(row)}>
+                        {messages.revokeButton}
+                      </Button>
+                      {row.revokeUntilLabel ? (
+                        <ContentText className="text-sm text-muted">
+                          {fillMessage(messages.revokeUntilTemplate, { date: row.revokeUntilLabel })}
+                        </ContentText>
+                      ) : null}
+                    </div>
                   ) : null}
                 </li>
               ))}
@@ -199,6 +207,7 @@ export const PupilAchievementPanelContent = ({
           achievementName={revokeAward.name}
           tier={revokeAward.tier}
           points={revokeAward.points}
+          isEvent={revokeAward.isEvent}
           messages={messages}
           dictionaries={dictionaries}
           formError={formError}

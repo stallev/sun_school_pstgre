@@ -111,7 +111,7 @@ export async function revokeAwardFormAction(
   _prev: MutationResult<{ awardId: string }> | null,
   formData: FormData,
 ): Promise<MutationResult<{ awardId: string }>> {
-  const actor = await requireRole(USER_ROLE.ADMIN);
+  const actor = await requireRole(USER_ROLE.TEACHER, USER_ROLE.ADMIN);
   const result = await revokeAward(await getPrisma(), actor.userId, {
     awardId: formData.get("awardId"),
     reason: formData.get("reason"),

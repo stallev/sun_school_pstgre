@@ -5,8 +5,14 @@ import {
   ACHIEVEMENT_RULE_TYPE,
   LESSON_STATUS,
   getCalendarDateInTimeZone,
+  resolveEffectivePoints,
+  resolveEventPointsRange,
 } from "@sunschool/domain";
 import type { PrismaClient } from "@sunschool/db";
+import {
+  getGroupPointsOverride,
+  loadGroupAchievementPointsOverrides,
+} from "@/data/achievements/group-achievement-points.server";
 import { formatDisplayName } from "@/lib/person/format-display-name";
 import { formatTierLabel } from "@/lib/achievements/format-tier-label";
 import type { MessageLocale } from "@/lib/messages/dictionary-types";
@@ -48,13 +54,15 @@ export async function loadManualAwardForm(
       nameRu: true,
       nameEn: true,
       ruleType: true,
+      maxManualPoints: true,
       tiers: { orderBy: { tier: "asc" } },
     },
   });
 
-  const [year, timezoneRow] = await Promise.all([
+  const [year, timezoneRow, overrides] = await Promise.all([
     db.academicYear.findUnique({ where: { id: academicYearId }, select: { startsOn: true } }),
     db.appSetting.findUnique({ where: { key: "school_timezone" }, select: { value: true } }),
+    loadGroupAchievementPointsOverrides(db, gradeId, academicYearId),
   ]);
   const timeZone =
     typeof timezoneRow?.value === "string" && timezoneRow.value.trim() !== "" ? timezoneRow.value : "UTC";
@@ -71,13 +79,23 @@ export async function loadManualAwardForm(
     for (const tierRow of row.tiers) {
       const name = locale === "en" ? row.nameEn : row.nameRu;
       const tierLabel = formatTierLabel(tierRow.tier, tierMessages);
+      const effective = resolveEffectivePoints(
+        tierRow.points,
+        getGroupPointsOverride(overrides, row.id, tierRow.tier),
+      );
+      const isEvent = row.ruleType === ACHIEVEMENT_RULE_TYPE.EVENT;
+      const range = isEvent
+        ? resolveEventPointsRange(effective, row.maxManualPoints)
+        : { usual: effective, max: effective };
       achievementOptions.push({
         achievementId: row.id,
         tier: tierRow.tier,
-        label: `${name} · ${tierLabel} · ${tierRow.points}`,
-        catalogPoints: tierRow.points,
+        label: `${name} · ${tierLabel} · ${range.usual}`,
+        catalogPoints: effective,
+        usualPoints: range.usual,
+        maxPoints: range.max,
         evidenceNeed: isEvidenceFree(row.ruleType) ? 0 : tierRow.length,
-        isEvent: row.ruleType === ACHIEVEMENT_RULE_TYPE.EVENT,
+        isEvent,
       });
     }
   }

@@ -16,11 +16,40 @@ const baseRow = (overrides: Partial<GroupPointsTableRowDto> = {}): GroupPointsTa
   tierLength: 5,
   description: null,
   isActive: true,
+  maxManualPoints: null,
   globalPoints: 10,
   overridePoints: null,
   isPenalty: false,
   readOnly: false,
   ...overrides,
+});
+
+describe("collectGroupPointsSaveItems event range", () => {
+  const eventRow = (max: number | null) => baseRow({ maxManualPoints: max, globalPoints: 5 });
+  const run = (row: GroupPointsTableRowDto, draft: string) =>
+    collectGroupPointsSaveItems([row], { [row.rowKey]: draft }, "form", "range");
+
+  it("accepts values within 1..max", () => {
+    expect(run(eventRow(10), "1").fieldErrors).toEqual({});
+    const atMax = run(eventRow(10), "10");
+    expect(atMax.fieldErrors).toEqual({});
+    expect(atMax.items).toEqual([{ achievementId: "ach-1", tier: 1, points: 10 }]);
+  });
+
+  it("rejects 0 and max+1 with a field error", () => {
+    expect(run(eventRow(10), "0").fieldErrors).toEqual({ "ach-1:1": "range" });
+    expect(run(eventRow(10), "11")).toEqual({
+      items: [],
+      fieldErrors: { "ach-1:1": "range" },
+    });
+  });
+
+  it("does not bound a row without max or a non-event row", () => {
+    const free = run(eventRow(null), "500");
+    expect(free.fieldErrors).toEqual({});
+    expect(free.items).toHaveLength(1);
+    expect(run(eventRow(null), "0").fieldErrors).toEqual({});
+  });
 });
 
 describe("group-points-drafts after server copy", () => {

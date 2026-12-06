@@ -51,6 +51,8 @@ export type AchievementsCatalogMessages = {
   fieldTiers: string;
   fieldTiersHint: string;
   fieldTierPointsPlaceholder: string;
+  fieldMaxManualPoints: string;
+  fieldMaxManualPointsHint: string;
   fieldMaxPoints: string;
   fieldMaxPointsHint: string;
   createSubmit: string;
@@ -115,6 +117,8 @@ export const pickAchievementsCatalogMessages = (
   fieldTiers: getMessage(admin, "achievements.field_tiers"),
   fieldTiersHint: getMessage(admin, "achievements.field_tiers_hint"),
   fieldTierPointsPlaceholder: getMessage(admin, "achievements.field_tier_points_placeholder"),
+  fieldMaxManualPoints: getMessage(admin, "achievements.field_max_manual_points"),
+  fieldMaxManualPointsHint: getMessage(admin, "achievements.field_max_manual_points_hint"),
   fieldMaxPoints: getMessage(admin, "achievements.field_max_points"),
   fieldMaxPointsHint: getMessage(admin, "achievements.field_max_points_hint"),
   createSubmit: getMessage(admin, "achievements.create_submit"),
