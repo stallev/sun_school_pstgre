@@ -129,7 +129,11 @@ export async function applyGroupAchievementPointsItems(
     }
   }
   for (const item of items) {
-    if (isEventOverrideOutOfRange(catalog.get(item.achievementId)!, item.tier, item.points)) {
+    const achievement = catalog.get(item.achievementId);
+    if (!achievement) {
+      throw new Error(MUTATION_ERROR_CODES.VALIDATION);
+    }
+    if (isEventOverrideOutOfRange(achievement, item.tier, item.points)) {
       throw new Error(MUTATION_ERROR_CODES.ACHIEVEMENT_GROUP_POINTS_INVALID);
     }
   }

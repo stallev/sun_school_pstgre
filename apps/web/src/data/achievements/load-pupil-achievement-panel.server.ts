@@ -1,12 +1,15 @@
 import "server-only";
 
 import {
+  ACADEMIC_YEAR_STATUS,
+  ACCOUNT_STATUS,
   ACHIEVEMENT_RULE_TYPE,
   AWARD_SOURCE,
   PENALTY_STATUS,
+  USER_ROLE,
 } from "@sunschool/domain";
 import type { PrismaClient } from "@sunschool/db";
-import { teacherRevokeUntil } from "@sunschool/policy-server";
+import { canRevokeAward, teacherRevokeUntil } from "@sunschool/policy-server";
 import { canActOnSuggestions } from "@/lib/achievements/can-act-on-suggestions";
 import { userHasAdminRole } from "@/data/access/access-admin-guards.server";
 import { formatDateTime } from "@/lib/i18n/format";
@@ -134,15 +137,30 @@ export async function loadPupilAchievementPanel(
     awardedAt: Date;
     achievement: { ruleType: string };
   }): { canRevoke: boolean; revokeUntil: string | null; revokeUntilLabel: string | null } {
-    if (row.revokedAt !== null) return { canRevoke: false, revokeUntil: null, revokeUntilLabel: null };
-    if (isAdmin) return { canRevoke: true, revokeUntil: null, revokeUntilLabel: null };
+    // The panel only renders for a pupil the actor already may view, so "teaches in the year" holds.
+    const decision = canRevokeAward(
+      {
+        userId: actorUserId,
+        status: ACCOUNT_STATUS.ACTIVE,
+        roles: [isAdmin ? USER_ROLE.ADMIN : USER_ROLE.TEACHER],
+      },
+      {
+        awardExistsInOrganization: true,
+        teacherTeachesPupilInAwardYear: true,
+        alreadyRevoked: row.revokedAt !== null,
+        isManualEvent:
+          row.source === AWARD_SOURCE.MANUAL && row.achievement.ruleType === ACHIEVEMENT_RULE_TYPE.EVENT,
+        awardedByActor: row.awardedById === actorUserId,
+        academicYearStatus: yearClosed ? ACADEMIC_YEAR_STATUS.CLOSED : ACADEMIC_YEAR_STATUS.ACTIVE,
+        awardedAt: row.awardedAt,
+        now,
+      },
+    );
+    if (isAdmin || !decision.allowed) {
+      return { canRevoke: decision.allowed, revokeUntil: null, revokeUntilLabel: null };
+    }
     const until = teacherRevokeUntil(row.awardedAt);
-    const canRevoke =
-      !yearClosed &&
-      row.source === AWARD_SOURCE.MANUAL &&
-      row.achievement.ruleType === ACHIEVEMENT_RULE_TYPE.EVENT &&
-      row.awardedById === actorUserId &&
-      now.getTime() <= until.getTime();
+    const canRevoke = decision.allowed;
     return {
       canRevoke,
       revokeUntil: canRevoke ? until.toISOString() : null,

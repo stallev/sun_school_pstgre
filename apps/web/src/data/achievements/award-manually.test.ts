@@ -183,7 +183,11 @@ describe("awardManually EVENT branch", () => {
 
     const over = buildDb();
     const result = await awardManually(over.db as never, actorUserId, input({ points: 16 }));
-    expect(result).toMatchObject({ ok: false, code: MUTATION_ERROR_CODES.ACHIEVEMENT_POINTS_EXCEED });
+    expect(result).toMatchObject({
+      ok: false,
+      code: MUTATION_ERROR_CODES.ACHIEVEMENT_POINTS_EXCEED,
+      fields: { points: "teacher.achievements.points_exceed" },
+    });
     expect(over.created).toHaveLength(0);
   });
 

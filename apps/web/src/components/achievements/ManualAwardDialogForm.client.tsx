@@ -18,6 +18,7 @@ import {
 import { FormDateField } from "@/components/ui/form-date-field";
 import { FormSelect } from "@/components/ui/form-select";
 import type { ManualAwardFormData } from "@/lib/achievements/manual-award-types";
+import { pickPointsFieldError } from "@/lib/achievements/pick-points-field-error";
 import { getAwardPointsError } from "@/lib/achievements/validate-award-points";
 import { useAdminFormMutation } from "@/lib/admin/use-admin-form-mutation";
 import type { Dictionary } from "@/lib/messages/get-dictionary";
@@ -60,6 +61,8 @@ export const ManualAwardDialogForm = ({
   const [pointsTouched, setPointsTouched] = useState(false);
   const [selectedChecks, setSelectedChecks] = useState<Set<string>>(new Set());
   const [eventOn, setEventOn] = useState(formData.eventDate.today);
+  // The server points error is shown until the teacher edits the field again.
+  const [pointsEditedAtState, setPointsEditedAtState] = useState<MutationResult<{ awardId: string }> | null>(null);
 
   const selectedAchievement = useMemo(
     () =>
@@ -83,6 +86,7 @@ export const ManualAwardDialogForm = ({
   const evidenceOk = activeEvidenceNeed === 0 || selectedCount >= activeEvidenceNeed;
   const eventOk = !isEvent || eventOn !== "";
   const pointsError = getAwardPointsError(points, selectedAchievement?.maxPoints, messages);
+  const serverPointsError = state === pointsEditedAtState ? null : pickPointsFieldError(state, dictionaries);
 
   const handleAchievementChange = (nextKey: string) => {
     setAchievementKey(nextKey);
@@ -124,9 +128,10 @@ export const ManualAwardDialogForm = ({
             onValueChange={(next) => {
               setPoints(next);
               setPointsTouched(true);
+              setPointsEditedAtState(state);
             }}
             achievement={selectedAchievement}
-            error={pointsTouched ? pointsError : null}
+            error={(pointsTouched ? pointsError : null) ?? serverPointsError}
             disabled={pending}
             messages={messages}
           />

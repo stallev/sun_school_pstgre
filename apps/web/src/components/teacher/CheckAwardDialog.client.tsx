@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { ManualAwardPointsField } from "@/components/achievements/ManualAwardPointsField.client";
 import { isCheckLessonLessonDateCode } from "@/lib/achievements/check-lesson-marks-helpers";
 import type { CheckLessonAwardOption } from "@/lib/achievements/check-lesson-marks-types";
+import { pickPointsFieldError } from "@/lib/achievements/pick-points-field-error";
 import { getAwardPointsError } from "@/lib/achievements/validate-award-points";
 import { useAdminFormMutation } from "@/lib/admin/use-admin-form-mutation";
 import { fillMessage } from "@/lib/messages/fill-message";
@@ -79,6 +80,10 @@ export const CheckAwardDialog = ({
     MutationResult<{ awardId: string }> | null,
     FormData
   >(awardManuallyFormAction, null);
+
+  // The server points error is shown until the teacher edits the field again.
+  const [pointsEditedAtState, setPointsEditedAtState] = useState<MutationResult<{ awardId: string }> | null>(null);
+  const serverPointsError = state === pointsEditedAtState ? null : pickPointsFieldError(state, dictionaries);
 
   useAdminFormMutation({
     state,
@@ -165,9 +170,10 @@ export const CheckAwardDialog = ({
             onValueChange={(next) => {
               setPoints(next);
               setPointsTouched(true);
+              setPointsEditedAtState(state);
             }}
             achievement={{ ...selected, isEvent: true }}
-            error={pointsTouched ? pointsError : null}
+            error={(pointsTouched ? pointsError : null) ?? serverPointsError}
             disabled={pending}
             messages={achievementMessages}
           />

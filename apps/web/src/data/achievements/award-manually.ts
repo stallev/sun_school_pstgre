@@ -252,6 +252,7 @@ export async function awardManually(
         ok: false,
         code: MUTATION_ERROR_CODES.ACHIEVEMENT_POINTS_EXCEED,
         message: "teacher.achievements.points_exceed",
+        fields: { points: "teacher.achievements.points_exceed" },
       };
     }
 

@@ -70,16 +70,16 @@ export const RewardCatalogDialog = ({
         <form action={formAction} className="mt-5 space-y-4" aria-busy={pending}>
           {row ? <input type="hidden" name="achievementId" value={row.id} /> : null}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-hint text-sm">
               <span>{messages.fieldName}</span>
               <Input name="nameRu" required defaultValue={row?.nameRu ?? ""} disabled={pending} />
             </label>
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-hint text-sm">
               <span>{messages.fieldNameEn}</span>
               <Input name="nameEn" required defaultValue={row?.nameEn ?? ""} disabled={pending} />
             </label>
           </div>
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-hint text-sm">
             <span>{messages.fieldCategory}</span>
             <FormSelect
               name="category"
@@ -137,12 +137,12 @@ export const RewardCatalogDialog = ({
             </ContentText>
           </div>
           {isEvent ? (
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-hint text-sm">
               <span>{messages.fieldMaxManualPoints}</span>
               <Input
                 name="maxManualPoints"
                 inputMode="numeric"
-                className="tabular-nums sm:max-w-[8rem]"
+                className="tabular-nums sm:w-32"
                 defaultValue={row?.maxManualPoints == null ? "" : String(row.maxManualPoints)}
                 aria-invalid={maxManualPointsError ? true : undefined}
                 disabled={pending}

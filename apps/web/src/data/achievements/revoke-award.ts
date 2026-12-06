@@ -7,6 +7,7 @@ import {
   AUDIT_ENTITY_TYPE,
   AUDIT_SOURCE,
   MUTATION_ERROR_CODES,
+  type AchievementRuleType,
   type MutationResult,
 } from "@sunschool/domain";
 import { writeAudit, type PrismaClient } from "@sunschool/db";
@@ -92,7 +93,8 @@ export async function revokeAward(
         source: found.source,
         awardedById: found.awardedById,
         awardedAt: found.awardedAt,
-        ruleType: found.achievement.ruleType,
+        // DB column is a plain string; the catalog only stores `AchievementRuleType` values.
+        ruleType: found.achievement.ruleType as AchievementRuleType,
         yearStatus: found.academicYear.status,
       },
       new Date(),

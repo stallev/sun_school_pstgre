@@ -6,6 +6,9 @@ import {
   ACHIEVEMENT_RULE_TYPE,
   AWARD_SOURCE,
   MUTATION_ERROR_CODES,
+  type AcademicYearStatus,
+  type AchievementRuleType,
+  type AwardSource,
   type MutationErr,
   type UserRole,
 } from "@sunschool/domain";
@@ -151,11 +154,11 @@ export type RevokableAward = {
   pupilId: string;
   academicYearId: string;
   revokedAt: Date | null;
-  source: string;
+  source: AwardSource;
   awardedById: string | null;
   awardedAt: Date;
-  ruleType: string;
-  yearStatus: string;
+  ruleType: AchievementRuleType;
+  yearStatus: AcademicYearStatus;
 };
 
 const REVOKE_DENY_MAPPING: Record<

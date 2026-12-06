@@ -154,7 +154,7 @@ export const PupilAchievementPanelContent = ({
                     </ContentText>
                   </div>
                   {row.canRevoke ? (
-                    <div className="flex flex-col items-end gap-1">
+                    <div className="flex flex-col items-end gap-hint">
                       <Button type="button" variant="ghost" onClick={() => setRevokeAward(row)}>
                         {messages.revokeButton}
                       </Button>
