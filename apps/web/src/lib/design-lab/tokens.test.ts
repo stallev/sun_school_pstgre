@@ -10,8 +10,8 @@ const globalsCss = fs.readFileSync(
 );
 
 describe("spacing tokens (P29-T2, ADR-022 §4.2)", () => {
-  it("defines all 7 --space-* tokens in :root", () => {
-    expect(SPACE_TOKENS).toHaveLength(7);
+  it("defines all 8 --space-* tokens in :root", () => {
+    expect(SPACE_TOKENS).toHaveLength(8);
     for (const token of SPACE_TOKENS) {
       const declared = new RegExp(`${token.variable}:\\s*${token.rem[0]}rem;`);
       expect(globalsCss, token.variable).toMatch(declared);

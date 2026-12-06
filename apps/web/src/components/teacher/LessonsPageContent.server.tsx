@@ -7,6 +7,9 @@ import { Banner } from "@/components/patterns/Banner";
 import { PageHeader } from "@/components/patterns/PageHeader";
 import { Button } from "@/components/ui/button";
 import { CustomLink } from "@/components/ui/custom-link";
+import { nonEmptyTerm } from "@/components/ui/non-empty-term";
+import { TermLabel } from "@/components/ui/term-label";
+import { fillMessage } from "@/lib/messages/fill-message";
 import { buildLessonListRowViews } from "@/data/lessons/build-lesson-list-row-views.server";
 import { loadLessonsListPage } from "@/data/lessons/load-lessons-list-page.server";
 import { requireRole } from "@/lib/auth/require-user";
@@ -108,19 +111,26 @@ export const LessonsPageContent = async ({ searchParams }: LessonsPageProps) => 
           }
         />
       ) : (
+        <div className="space-y-hint">
+          <p className="flex justify-end px-card text-sm text-ink-2">
+            <TermLabel
+              term={nonEmptyTerm(checkedStateHint.term)}
+              hint={checkedStateHint.hint}
+              ariaLabel={fillMessage(glossaryUi.termHintAriaLabel, { term: checkedStateHint.term })}
+            />
+          </p>
         <ol className="overflow-hidden rounded-xl border border-line bg-surface divide-y divide-line">
           {lessonRows.map((row) => (
             <li key={row.lessonId}>
               <LessonListRow
                 row={row}
                 messages={messages}
-                checkedStateHint={checkedStateHint}
-                termHintAriaLabel={glossaryUi.termHintAriaLabel}
                 progressCountsTemplate={progressCountsTemplate}
               />
             </li>
           ))}
         </ol>
+        </div>
       )}
     </div>
   );

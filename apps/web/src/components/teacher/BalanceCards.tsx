@@ -35,18 +35,19 @@ export const BalanceCards = ({
   onIssue,
   onCompensate,
 }: BalanceCardsProps) => (
-  <ul className="space-y-3 lg:hidden" aria-label={messages.columnPupil}>
+  <ul className="space-y-chip lg:hidden" aria-label={messages.columnPupil}>
     {rows.map((row) => {
       const isSelected = row.pupilId === selectedPupilId;
       return (
         <RecordCard
           key={row.pupilId}
           selected={isSelected}
+          density="compact"
           className={cn(row.balance < 0 && "ring-1 ring-inset ring-danger/40")}
           title={
             <button
               type="button"
-              className="min-h-11 text-left text-cobalt-ink"
+              className="min-h-9 text-left text-cobalt-ink"
               aria-current={isSelected ? "true" : undefined}
               onClick={() => onSelectPupil(row.pupilId)}
             >
@@ -85,7 +86,7 @@ export const BalanceCards = ({
               ) : null}
             </>
           }
-          actions={
+          titleAside={
             <BalancePupilActions
               messages={messages}
               onIssue={() => onIssue(row.pupilId)}

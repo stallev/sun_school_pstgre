@@ -1,40 +1,37 @@
 import { LESSON_KIND } from "@sunschool/domain";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, CircleCheckIcon } from "lucide-react";
 import { ContentText, NumberDisplay } from "@/components/atoms";
-import { CheckedStateProgressLabel } from "@/components/teacher/CheckedStateProgressLabel";
 import { StatusText } from "@/components/ui/status-text";
 import { CustomLink } from "@/components/ui/custom-link";
 import type { LessonListRowView } from "@/data/lessons/build-lesson-list-row-views.server";
-import type { HintTerm } from "@/lib/messages/pick-hints-messages";
+import { fillMessage } from "@/lib/messages/fill-message";
 import type { TeacherLessonScreensMessages } from "@/lib/messages/teacher-lesson-screens-messages";
 
 type LessonListRowProps = {
   row: LessonListRowView;
   messages: TeacherLessonScreensMessages;
-  checkedStateHint: HintTerm;
-  termHintAriaLabel: string;
   progressCountsTemplate: string;
 };
 
 export const LessonListRow = ({
   row,
   messages,
-  checkedStateHint,
-  termHintAriaLabel,
   progressCountsTemplate,
 }: LessonListRowProps) => {
   const checkedCount = Math.min(row.checkedCount, row.totalPupils);
   const isReview = row.kind === LESSON_KIND.REVIEW;
+  const isFullyChecked = row.totalPupils > 0 && checkedCount >= row.totalPupils;
+  const progressPercent = row.totalPupils > 0 ? Math.round((checkedCount / row.totalPupils) * 100) : 0;
 
   const secondaryLine = isReview ? messages.listReviewSubline : row.verseRefsLabel;
 
   return (
     <CustomLink
       href={`/lessons/${row.lessonId}`}
-      className="grid w-full grid-cols-1 gap-stack p-card text-left transition-colors hover:bg-paper/70 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:items-center"
+      className="grid w-full grid-cols-1 gap-stack p-card text-left transition-colors hover:bg-paper/70 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center"
     >
-      <span className="flex items-baseline gap-3 sm:block sm:col-start-1">
-        <NumberDisplay size="kpi" className="leading-none">
+      <span className="sm:col-start-1">
+        <NumberDisplay size="kpi" className="whitespace-nowrap leading-none">
           {row.lessonDateShortLabel}
         </NumberDisplay>
       </span>
@@ -55,14 +52,16 @@ export const LessonListRow = ({
       </span>
       <span className="flex items-center justify-between gap-4 sm:justify-end">
         {row.totalPupils > 0 ? (
-          <CheckedStateProgressLabel
-            hint={checkedStateHint}
-            countsTemplate={progressCountsTemplate}
-            checked={checkedCount}
-            total={row.totalPupils}
-            termHintAriaLabel={termHintAriaLabel}
-            className="shrink-0 text-sm tabular-nums text-ink-2"
-          />
+          <span className="flex shrink-0 items-center gap-chip text-sm tabular-nums text-ink-2">
+            {isFullyChecked ? <CircleCheckIcon aria-hidden className="size-4 text-ok" /> : null}
+            <span>{fillMessage(progressCountsTemplate, { checked: checkedCount, total: row.totalPupils })}</span>
+            <span aria-hidden className="h-1.5 w-16 overflow-hidden rounded-full bg-line">
+              <span
+                className={isFullyChecked ? "block h-full bg-ok" : "block h-full bg-cobalt-ink"}
+                style={{ width: `${progressPercent}%` }}
+              />
+            </span>
+          </span>
         ) : (
           <StatusText tone="neutral" className="shrink-0 text-sm">
             {messages.checkNotStarted}

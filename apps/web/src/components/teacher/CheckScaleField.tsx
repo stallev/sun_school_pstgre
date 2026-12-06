@@ -18,7 +18,7 @@ type CheckScaleFieldProps = {
 
 const displayScore = (value: number | null) => (value === null ? "—" : String(value));
 
-/** Test / notebook 0–10: inline row on lg+, quiet digit + keypad below lg. */
+/** Test / notebook 0–10: two per row below xl (the open keypad spans both); inline row on xl+, quiet digit + keypad below lg. */
 export const CheckScaleField = ({
   label,
   value,
@@ -46,7 +46,7 @@ export const CheckScaleField = ({
   };
 
   return (
-    <div className="space-y-2 py-3">
+    <div className={cn("space-y-2 py-3", padOpen && "col-span-2")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ContentText className="font-medium text-ink">{label}</ContentText>
         {trailing}

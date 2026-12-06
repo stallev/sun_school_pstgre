@@ -66,7 +66,7 @@ export const LessonCheckTableCards = ({
   marksActions,
   getPupilMarks,
 }: LessonCheckTableCardsProps) => (
-  <ul className="space-y-2" aria-busy={pending}>
+  <ul className="space-y-chip" aria-busy={pending}>
     {rows.map((row, index) => {
       const hasConflict = conflictIds.has(row.pupilId);
       const isTopScorer = topScorerIds.has(row.pupilId);
@@ -80,7 +80,7 @@ export const LessonCheckTableCards = ({
         <li
           key={row.pupilId}
           className={cn(
-            "rounded-xl border border-line bg-card p-3",
+            "rounded-xl border border-line bg-card p-card-sm",
             isTopScorer && "border-l-4 border-l-gold bg-gold-soft",
             hasConflict && "ring-2 ring-danger ring-inset",
           )}
@@ -106,7 +106,7 @@ export const LessonCheckTableCards = ({
             </div>
             <NumberDisplay className="font-display text-lg tabular-nums">{totalDisplay}</NumberDisplay>
           </div>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-2 flex gap-chip">
             <div className="flex flex-1 items-center gap-2">
               <ContentText tone="secondary" className="text-sm">{messages.presentLabel}</ContentText>
               <LessonCheckPressToggle
@@ -130,9 +130,9 @@ export const LessonCheckTableCards = ({
               />
             </div>
           </div>
-          <div className="mt-3 space-y-3">
+          <div className="mt-2 grid grid-cols-2 gap-x-stack gap-y-chip">
             {versesToRecite.map((verse) => (
-              <div key={verse.lessonVerseId} className="space-y-1">
+              <div key={verse.lessonVerseId} className="space-y-hint">
                 <ContentText tone="secondary" className="text-sm">
                   {fillMessage(messages.verseLabel, { position: verse.position })}
                   {" · "}
@@ -154,7 +154,7 @@ export const LessonCheckTableCards = ({
               </div>
             ))}
             {hasTest ? (
-              <div className="space-y-1">
+              <div className="space-y-hint">
                 <ContentText tone="secondary" className="text-sm">
                   {messages.testLabel} · {messages.tableScaleTen}
                 </ContentText>
@@ -174,7 +174,7 @@ export const LessonCheckTableCards = ({
                 />
               </div>
             ) : null}
-            <div className="space-y-1">
+            <div className="space-y-hint">
               <ContentText tone="secondary" className="text-sm">
                 {messages.notebookLabel} · {messages.tableScaleTen}
               </ContentText>

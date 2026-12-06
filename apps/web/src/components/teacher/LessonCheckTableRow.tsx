@@ -95,7 +95,7 @@ export const LessonCheckTableRow = ({
       >
         {index + 1}
       </TableCell>
-      <TableCell className={cn(stickyCell, stickyBg, "left-0 font-medium", conflictCell(hasConflict, "middle"))}>
+      <TableCell className={cn(stickyCell, stickyBg, "left-0 min-w-40 max-w-72 whitespace-normal font-medium", conflictCell(hasConflict, "middle"))}>
         <CustomLink href={href} className="text-cobalt-ink">
           {row.displayName}
         </CustomLink>
@@ -118,7 +118,7 @@ export const LessonCheckTableRow = ({
           />
         ) : null}
       </TableCell>
-      <TableCell className={cn("text-center", conflictCell(hasConflict, "middle"))}>
+      <TableCell className={cn("px-2 text-center", conflictCell(hasConflict, "middle"))}>
         <LessonCheckPressToggle
           pressed={row.present}
           label={`${messages.presentLabel}: ${row.displayName}`}
@@ -131,7 +131,7 @@ export const LessonCheckTableRow = ({
       {versesToRecite.map((verse) => (
         <TableCell
           key={verse.lessonVerseId}
-          className={cn("text-center", conflictCell(hasConflict, "middle"))}
+          className={cn("px-2 text-center", conflictCell(hasConflict, "middle"))}
         >
           <ScoreCell
             mode="verse"
@@ -149,7 +149,7 @@ export const LessonCheckTableRow = ({
         </TableCell>
       ))}
       {hasTest ? (
-        <TableCell className={cn("text-center", conflictCell(hasConflict, "middle"))}>
+        <TableCell className={cn("px-2 text-center", conflictCell(hasConflict, "middle"))}>
           <ScoreCell
             mode="pad"
             plainTone={isTopScorer}
@@ -166,7 +166,7 @@ export const LessonCheckTableRow = ({
           />
         </TableCell>
       ) : null}
-      <TableCell className={cn("text-center", conflictCell(hasConflict, "middle"))}>
+      <TableCell className={cn("px-2 text-center", conflictCell(hasConflict, "middle"))}>
         <ScoreCell
           mode="pad"
             plainTone={isTopScorer}
@@ -182,7 +182,7 @@ export const LessonCheckTableRow = ({
           onValueChange={onNotebookScoreChange}
         />
       </TableCell>
-      <TableCell className={cn("text-center", conflictCell(hasConflict, "middle"))}>
+      <TableCell className={cn("px-2 text-center", conflictCell(hasConflict, "middle"))}>
         <LessonCheckPressToggle
           pressed={row.singing}
           label={`${messages.singingLabel}: ${row.displayName}`}
@@ -192,7 +192,7 @@ export const LessonCheckTableRow = ({
           onPressedChange={onSingingChange}
         />
       </TableCell>
-      <TableCell className={cn(stickyCell, stickyBg, "right-0 text-right", conflictCell(hasConflict, "last"))}>
+      <TableCell className={cn(stickyCell, stickyBg, "right-0 px-2 text-right", conflictCell(hasConflict, "last"))}>
         <NumberDisplay className="font-display text-base tabular-nums">{totalDisplay}</NumberDisplay>
       </TableCell>
     </TableRow>

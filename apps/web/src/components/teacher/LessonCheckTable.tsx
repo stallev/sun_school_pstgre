@@ -29,7 +29,7 @@ import type { Dictionary } from "@/lib/messages/get-dictionary";
 import type { TeacherAchievementsMessages } from "@/lib/messages/teacher-achievements-messages";
 import type { TeacherCheckMessages } from "@/lib/messages/teacher-check-messages";
 import { fillMessage } from "@/lib/messages/fill-message";
-import { useMdUp } from "@/lib/ui/use-md-up";
+import { useLgUp } from "@/lib/ui/use-lg-up";
 import { cn } from "@/lib/utils";
 
 type LessonCheckTableProps = {
@@ -66,13 +66,13 @@ export const LessonCheckTable = ({
     dictionaries,
   });
 
-  const mdUp = useMdUp();
+  const lgUp = useLgUp();
   const [openCellKey, setOpenCellKey] = useState<string | null>(null);
   const tableScrollRef = useRef<HTMLDivElement>(null);
   const [stickyTableHead, setStickyTableHead] = useState(true);
 
   useEffect(() => {
-    if (!mdUp) return;
+    if (!lgUp) return;
     const node = tableScrollRef.current;
     if (!node) return;
     const sync = () => setStickyTableHead(node.scrollWidth <= node.clientWidth);
@@ -80,7 +80,7 @@ export const LessonCheckTable = ({
     const observer = new ResizeObserver(sync);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [mdUp, data.pupils.length, data.versesToRecite.length]);
+  }, [lgUp, data.pupils.length, data.versesToRecite.length]);
 
   if (data.pupils.length === 0) {
     return (
@@ -193,7 +193,7 @@ export const LessonCheckTable = ({
         onUnchecked={table.setFilterUnchecked}
       />
 
-      {mdUp ? (
+      {lgUp ? (
         <Card className="min-w-0">
           <div ref={tableScrollRef} className="min-w-0 overflow-x-auto">
             <Table>
@@ -201,39 +201,39 @@ export const LessonCheckTable = ({
                 className={cn(stickyTableHead && "[&_tr]:sticky [&_tr]:top-0 [&_tr]:z-[1] [&_tr]:bg-card")}
               >
                 <TableRow>
-                  <TableHead scope="col" rowSpan={2} className="w-12 pl-4">{messages.tableColumnNumber}</TableHead>
-                  <TableHead scope="col" rowSpan={2} className="sticky left-0 z-10 bg-card">{messages.tableColumnPupil}</TableHead>
-                  <TableHead scope="col" rowSpan={2} className="text-center">{messages.presentLabel}</TableHead>
+                  <TableHead scope="col" rowSpan={2} className="w-12 pl-4 whitespace-normal">{messages.tableColumnNumber}</TableHead>
+                  <TableHead scope="col" rowSpan={2} className="sticky left-0 z-10 bg-card whitespace-normal">{messages.tableColumnPupil}</TableHead>
+                  <TableHead scope="col" rowSpan={2} className="whitespace-normal px-2 text-center">{messages.presentLabel}</TableHead>
                   {data.versesToRecite.length > 0 ? (
-                    <TableHead scope="colgroup" colSpan={data.versesToRecite.length} className="text-center">
+                    <TableHead scope="colgroup" colSpan={data.versesToRecite.length} className="whitespace-normal px-2 text-center">
                       {messages.tableGroupMemory}
                     </TableHead>
                   ) : null}
-                  <TableHead scope="colgroup" colSpan={workSpan} className="text-center">
+                  <TableHead scope="colgroup" colSpan={workSpan} className="whitespace-normal px-2 text-center">
                     {messages.tableGroupWork}
                   </TableHead>
-                  <TableHead scope="col" rowSpan={2} className="sticky right-0 z-10 bg-card text-right">
+                  <TableHead scope="col" rowSpan={2} className="sticky right-0 z-10 bg-card px-2 text-right whitespace-normal">
                     {messages.tableGroupTotal}
                   </TableHead>
                 </TableRow>
                 <TableRow>
                   {data.versesToRecite.map((verse) => (
-                    <TableHead key={verse.lessonVerseId} scope="col" className="text-center">
+                    <TableHead key={verse.lessonVerseId} scope="col" className="whitespace-normal px-2 text-center">
                       {fillMessage(messages.verseLabel, { position: verse.position })}
                       <span className="block text-xs font-normal">{messages.tableScaleVerse}</span>
                     </TableHead>
                   ))}
                   {data.hasTest ? (
-                    <TableHead scope="col" className="text-center">
+                    <TableHead scope="col" className="whitespace-normal px-2 text-center">
                       {messages.testLabel}
                       <span className="block text-xs font-normal">{messages.tableScaleTen}</span>
                     </TableHead>
                   ) : null}
-                  <TableHead scope="col" className="text-center">
+                  <TableHead scope="col" className="whitespace-normal px-2 text-center">
                     {messages.notebookLabel}
                     <span className="block text-xs font-normal">{messages.tableScaleTen}</span>
                   </TableHead>
-                  <TableHead scope="col" className="text-center">{messages.singingLabel}</TableHead>
+                  <TableHead scope="col" className="whitespace-normal px-2 text-center">{messages.singingLabel}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
