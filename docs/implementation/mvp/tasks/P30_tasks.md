@@ -23,11 +23,11 @@
 
 ### P30-CU1 — feat(db): add max manual points and two event achievements · Review: reviewer · Commit: auto
 
-- [ ] P30-T1 · T3 · ADR: [ADR-023 §4 п. 1–2, 13](../../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md) · Contract: [§6.1](../contracts/achievements_and_penalties_contract.md)
+- [x] P30-T1 · T3 · ADR: [ADR-023 §4 п. 1–2, 13](../../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md) · Contract: [§6.1](../contracts/achievements_and_penalties_contract.md)
       Files: `packages/db/prisma/schema.prisma`, новая миграция в `packages/db/prisma/migrations/`, `packages/db/src/seed/reference/achievement-catalog.ts` (+ тесты seed)
       Acceptance: колонка `max_manual_points int null` с CHECK `> 0` (CHECK — вручную в SQL миграции, Prisma schema его не выражает; как в `20261024120000_grade_achievement_points`); `database_schema_v1.md` уже описывает колонку; миграция ставит 10 `worship_recital` и 5 `active_work`; seed создаёт `scripture_recital` (6/15) и `lesson_talk` (5/10); повторный seed не меняет баллы и максимум
       Paths: H [§6.1] · N [повторный seed; база без строк событий] · S [миграция только добавляет]
-- [ ] P30-T2 · T1 · ADR: [ADR-023 §4 п. 3–4, 7](../../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md) · Contract: [group points §6.2](../contracts/achievement_group_points_contract.md)
+- [x] P30-T2 · T1 · ADR: [ADR-023 §4 п. 3–4, 7](../../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md) · Contract: [group points §6.2](../contracts/achievement_group_points_contract.md)
       Files: `packages/domain/src/achievements/{constants,effective-points,group-points-schema}.ts`, `packages/domain/src/constants/mutation-error-codes.ts`
       Acceptance: чистая функция «обычно / максимум» (`max ?? обычно`, обычно = `min`); константа окна 7 суток; коды `ACHIEVEMENT_REVOKE_NOT_ALLOWED`, `ACHIEVEMENT_REVOKE_WINDOW_EXPIRED`; unit-тесты
       Paths: H [п. 3] · N [максимум пуст; максимум ниже значения группы] · S n/a — чистые функции

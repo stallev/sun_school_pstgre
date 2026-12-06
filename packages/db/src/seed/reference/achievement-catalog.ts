@@ -24,6 +24,8 @@ export type CatalogEntry = {
   isActive: boolean;
   /** Set only on creation; the migration flips `verses` for existing databases (ADR-016). */
   requiresConfirmation: boolean;
+  /** EVENT only; set on creation (the migration sets it for existing rows, ADR-023). */
+  maxManualPoints?: number;
   tiers: readonly CatalogTier[];
 };
 
@@ -184,6 +186,23 @@ export const ACHIEVEMENT_CATALOG: readonly CatalogEntry[] = [
     threshold: null,
     isActive: true,
     requiresConfirmation: false,
+    maxManualPoints: 10,
+    tiers: [{ tier: 1, length: 1, points: 6 }],
+  },
+  {
+    code: "scripture_recital",
+    kind: ACHIEVEMENT_KIND.REWARD,
+    nameRu: "Рассказал библейский отрывок на богослужении",
+    nameEn: "Recited a Bible passage at the service",
+    descriptionRu: "Выдаётся учителем вручную каждый раз, когда ученик рассказал библейский отрывок на богослужении. Баллы выбирает учитель в пределах максимума.",
+    descriptionEn: "Awarded manually by the teacher each time the pupil recites a Bible passage at the service. The teacher chooses points up to the maximum.",
+    category: "MEMORY",
+    ruleType: "EVENT",
+    metric: null,
+    threshold: null,
+    isActive: true,
+    requiresConfirmation: false,
+    maxManualPoints: 15,
     tiers: [{ tier: 1, length: 1, points: 6 }],
   },
   {
@@ -199,7 +218,24 @@ export const ACHIEVEMENT_CATALOG: readonly CatalogEntry[] = [
     threshold: null,
     isActive: true,
     requiresConfirmation: false,
+    maxManualPoints: 5,
     tiers: [{ tier: 1, length: 1, points: 3 }],
+  },
+  {
+    code: "lesson_talk",
+    kind: ACHIEVEMENT_KIND.REWARD,
+    nameRu: "Доклад по теме на уроке",
+    nameEn: "Talk on a topic in class",
+    descriptionRu: "Выдаётся учителем вручную за доклад по теме на уроке. Дата события совпадает с датой урока.",
+    descriptionEn: "Awarded manually by the teacher for a talk on a topic in class. The event date matches the lesson date.",
+    category: "EFFORT",
+    ruleType: "EVENT",
+    metric: null,
+    threshold: null,
+    isActive: true,
+    requiresConfirmation: false,
+    maxManualPoints: 10,
+    tiers: [{ tier: 1, length: 1, points: 5 }],
   },
   {
     code: "behavior",
@@ -270,6 +306,7 @@ export async function ensureAchievementCatalog(tx: SeedTx): Promise<SeedCounts> 
           isActive: entry.isActive,
           threshold: entry.threshold,
           requiresConfirmation: entry.requiresConfirmation,
+          maxManualPoints: entry.maxManualPoints ?? null,
           ...definitionFields,
         },
       });

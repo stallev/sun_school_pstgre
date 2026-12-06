@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MUTATION_ERROR_CODES } from "../constants/mutation-error-codes";
-import { resolveEffectivePoints } from "./effective-points";
+import { resolveEffectivePoints, resolveEventPointsRange } from "./effective-points";
 import {
   GROUP_ACHIEVEMENT_PENALTY_TIER,
   GROUP_ACHIEVEMENT_POINTS_MAX_ITEMS,
@@ -82,5 +82,18 @@ describe("setGroupAchievementPointsInputSchema", () => {
         result.error.issues.some((i) => i.message === MUTATION_ERROR_CODES.ACHIEVEMENT_GROUP_POINTS_INVALID),
       ).toBe(true);
     }
+  });
+});
+
+describe("resolveEventPointsRange (ADR-023)", () => {
+  it("uses effective points as usual and the maximum as cap", () => {
+    expect(resolveEventPointsRange(6, 15)).toEqual({ usual: 6, max: 15 });
+  });
+  it("falls back to effective points when the maximum is empty", () => {
+    expect(resolveEventPointsRange(6, null)).toEqual({ usual: 6, max: 6 });
+    expect(resolveEventPointsRange(6, undefined)).toEqual({ usual: 6, max: 6 });
+  });
+  it("caps both usual and max at a maximum below the effective value", () => {
+    expect(resolveEventPointsRange(8, 5)).toEqual({ usual: 5, max: 5 });
   });
 });

@@ -46,7 +46,7 @@ describe.skipIf(!enabled)("reference seed on the dev database", () => {
     expect(now.translations).toBe(2);
     expect(now.books).toBe(66);
     expect(now.achievements).toBe(ACHIEVEMENT_CATALOG.length);
-    expect(ACHIEVEMENT_CATALOG.filter((a) => a.kind === "REWARD")).toHaveLength(9);
+    expect(ACHIEVEMENT_CATALOG.filter((a) => a.kind === "REWARD")).toHaveLength(11);
     expect(ACHIEVEMENT_CATALOG.filter((a) => a.kind === "PENALTY")).toHaveLength(3);
     expect(now.tiers).toBe(ACHIEVEMENT_CATALOG.reduce((sum, a) => sum + a.tiers.length, 0));
     expect(BIBLE_BOOKS.map((b) => b.sortOrder)).toEqual(Array.from({ length: 66 }, (_, i) => i + 1));
@@ -128,6 +128,26 @@ describe.skipIf(!enabled)("reference seed on the dev database", () => {
     });
     expect({ length: tier.length, points: tier.points }).toEqual({ length: 1, points: 3 });
   });
+
+  it("sets max_manual_points on the four event achievements (ADR-023)", async () => {
+    const rows = await prisma.achievement.findMany({ where: { ruleType: "EVENT" } });
+    const byCode = Object.fromEntries(rows.map((r) => [r.code, r.maxManualPoints]));
+    expect(byCode).toMatchObject({ worship_recital: 10, active_work: 5, scripture_recital: 15, lesson_talk: 10 });
+  });
+
+  it("does not overwrite max_manual_points of an existing row (ADR-023)", async () => {
+    const row = await prisma.achievement.findUniqueOrThrow({ where: { code: "lesson_talk" } });
+    await prisma.achievement.update({ where: { id: row.id }, data: { maxManualPoints: 7 } });
+    try {
+      await prisma.$transaction(async (tx) => {
+        await ensureAchievementCatalog(tx);
+      });
+      const after = await prisma.achievement.findUniqueOrThrow({ where: { id: row.id } });
+      expect(after.maxManualPoints).toBe(7);
+    } finally {
+      await prisma.achievement.update({ where: { id: row.id }, data: { maxManualPoints: 10 } });
+    }
+  }, 60_000);
 
   it("does not overwrite requires_confirmation of an existing row", async () => {
     const row = await prisma.achievement.findUniqueOrThrow({ where: { code: "worship_recital" } });
