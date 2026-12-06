@@ -46,6 +46,7 @@ export const collectGroupPointsSaveItems = (
   rows: GroupPointsTableRowDto[],
   drafts: Record<string, string>,
   formErrorMessage: string,
+  eventRangeMessage: string = formErrorMessage,
 ): { items: GroupPointsSaveItem[]; fieldErrors: Record<string, string> } => {
   const items: GroupPointsSaveItem[] = [];
   const fieldErrors: Record<string, string> = {};
@@ -66,6 +67,10 @@ export const collectGroupPointsSaveItems = (
     const parsed = Number.parseInt(draft, 10);
     if (Number.isNaN(parsed)) {
       fieldErrors[row.rowKey] = formErrorMessage;
+      continue;
+    }
+    if (row.maxManualPoints !== null && (parsed < 1 || parsed > row.maxManualPoints)) {
+      fieldErrors[row.rowKey] = eventRangeMessage;
       continue;
     }
     const points = row.isPenalty ? -Math.abs(parsed) : parsed;

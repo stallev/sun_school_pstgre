@@ -38,6 +38,8 @@ export type GroupPointsTableRowDto = {
   /** How the achievement is earned (catalog description). */
   description: string | null;
   isActive: boolean;
+  /** ADR-023: type maximum for an `EVENT` reward; null otherwise or when not set. */
+  maxManualPoints: number | null;
   globalPoints: number;
   overridePoints: number | null;
   isPenalty: boolean;
@@ -91,6 +93,7 @@ function buildTableRows(
         tierLength: tier.length,
         description: reward.descriptionRu,
         isActive: reward.isActive,
+        maxManualPoints: reward.maxManualPoints,
         globalPoints: tier.points,
         overridePoints: override === undefined ? null : override,
         isPenalty: false,
@@ -117,6 +120,7 @@ function buildTableRows(
       tierLength: null,
       description: penalty.descriptionRu,
       isActive: penalty.isActive,
+      maxManualPoints: null,
       globalPoints: global,
       overridePoints: override === undefined ? null : override,
       isPenalty: true,

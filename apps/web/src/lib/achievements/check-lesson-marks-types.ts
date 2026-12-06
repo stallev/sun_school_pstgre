@@ -6,7 +6,11 @@ export type CheckLessonAwardOption = {
   code: string;
   tier: number;
   name: string;
+  /** Group points of the tier (override or catalog). */
   catalogPoints: number;
+  /** ADR-023: pre-filled value. */
+  usualPoints: number;
+  /** ADR-023: upper bound of the points field. */
   maxPoints: number;
 };
 

@@ -9,6 +9,7 @@ import type { PrismaClient } from "@sunschool/db";
 import { teacherRevokeUntil } from "@sunschool/policy-server";
 import { canActOnSuggestions } from "@/lib/achievements/can-act-on-suggestions";
 import { userHasAdminRole } from "@/data/access/access-admin-guards.server";
+import { formatDateTime } from "@/lib/i18n/format";
 import { formatLessonDisplayDate } from "@/lib/lesson/format-lesson-display-date";
 import { loadGradeAchievementUi } from "./load-grade-achievement-ui.server";
 import type { MessageLocale } from "@/lib/messages/dictionary-types";
@@ -119,6 +120,7 @@ export async function loadPupilAchievementPanel(
       isManual: row.source === AWARD_SOURCE.MANUAL,
       isRevoked: row.revokedAt !== null,
       ...resolveRevokeRight(row),
+      isEvent: row.achievement.ruleType === ACHIEVEMENT_RULE_TYPE.EVENT,
       evidenceLabels,
       reason: row.reason,
     };
@@ -131,9 +133,9 @@ export async function loadPupilAchievementPanel(
     awardedById: string | null;
     awardedAt: Date;
     achievement: { ruleType: string };
-  }): { canRevoke: boolean; revokeUntil: string | null } {
-    if (row.revokedAt !== null) return { canRevoke: false, revokeUntil: null };
-    if (isAdmin) return { canRevoke: true, revokeUntil: null };
+  }): { canRevoke: boolean; revokeUntil: string | null; revokeUntilLabel: string | null } {
+    if (row.revokedAt !== null) return { canRevoke: false, revokeUntil: null, revokeUntilLabel: null };
+    if (isAdmin) return { canRevoke: true, revokeUntil: null, revokeUntilLabel: null };
     const until = teacherRevokeUntil(row.awardedAt);
     const canRevoke =
       !yearClosed &&
@@ -141,7 +143,13 @@ export async function loadPupilAchievementPanel(
       row.achievement.ruleType === ACHIEVEMENT_RULE_TYPE.EVENT &&
       row.awardedById === actorUserId &&
       now.getTime() <= until.getTime();
-    return { canRevoke, revokeUntil: canRevoke ? until.toISOString() : null };
+    return {
+      canRevoke,
+      revokeUntil: canRevoke ? until.toISOString() : null,
+      revokeUntilLabel: canRevoke
+        ? formatDateTime(until, { locale, timeZone, dateStyle: "medium", timeStyle: "short" })
+        : null,
+    };
   }
 
   const penaltyRows: PupilPenaltyRow[] = penalties.map((row) => ({

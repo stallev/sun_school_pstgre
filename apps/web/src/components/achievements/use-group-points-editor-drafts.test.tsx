@@ -22,6 +22,7 @@ const baseRow = (overridePoints: number | null): GroupPointsTableRowDto => ({
   tierLength: 5,
   description: null,
   isActive: true,
+  maxManualPoints: null,
   globalPoints: 10,
   overridePoints,
   isPenalty: false,

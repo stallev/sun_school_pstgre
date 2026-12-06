@@ -16,8 +16,10 @@ import {
 import { FormDateField } from "@/components/ui/form-date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { isCheckLessonActiveWorkCode } from "@/lib/achievements/check-lesson-marks-helpers";
+import { ManualAwardPointsField } from "@/components/achievements/ManualAwardPointsField.client";
+import { isCheckLessonLessonDateCode } from "@/lib/achievements/check-lesson-marks-helpers";
 import type { CheckLessonAwardOption } from "@/lib/achievements/check-lesson-marks-types";
+import { getAwardPointsError } from "@/lib/achievements/validate-award-points";
 import { useAdminFormMutation } from "@/lib/admin/use-admin-form-mutation";
 import { fillMessage } from "@/lib/messages/fill-message";
 import type { Dictionary } from "@/lib/messages/get-dictionary";
@@ -61,7 +63,8 @@ export const CheckAwardDialog = ({
 }: CheckAwardDialogProps) => {
   const defaultOption = awardOptions[0];
   const [selectedCode, setSelectedCode] = useState(defaultOption?.code ?? "");
-  const [points, setPoints] = useState(defaultOption?.maxPoints ?? 0);
+  const [points, setPoints] = useState(String(defaultOption?.usualPoints ?? ""));
+  const [pointsTouched, setPointsTouched] = useState(false);
   const [eventOn, setEventOn] = useState(lessonDateIso);
 
   const selected = useMemo(
@@ -69,7 +72,8 @@ export const CheckAwardDialog = ({
     [awardOptions, defaultOption, selectedCode],
   );
 
-  const isActiveWork = selected ? isCheckLessonActiveWorkCode(selected.code) : false;
+  const isLessonDate = selected ? isCheckLessonLessonDateCode(selected.code) : false;
+  const pointsError = getAwardPointsError(points, selected?.maxPoints, achievementMessages);
 
   const [state, formAction, pending] = useActionState<
     MutationResult<{ awardId: string }> | null,
@@ -87,8 +91,9 @@ export const CheckAwardDialog = ({
   const handleSelectCode = (code: string) => {
     setSelectedCode(code);
     const row = awardOptions.find((item) => item.code === code);
-    if (row) setPoints(row.maxPoints);
-    if (code !== selectedCode && !isCheckLessonActiveWorkCode(code)) {
+    if (row) setPoints(String(row.usualPoints));
+    setPointsTouched(false);
+    if (code !== selectedCode && !isCheckLessonLessonDateCode(code)) {
       setEventOn(lessonDateIso);
     }
   };
@@ -110,7 +115,7 @@ export const CheckAwardDialog = ({
           <input type="hidden" name="tier" value={selected.tier} />
           <input type="hidden" name="academicYearId" value={academicYearId} />
           <input type="hidden" name="cacheRevalidateLessonId" value={lessonId} />
-          <input type="hidden" name="eventOn" value={isActiveWork ? lessonDateIso : eventOn} />
+          <input type="hidden" name="eventOn" value={isLessonDate ? lessonDateIso : eventOn} />
           <ContentText className="text-sm text-ink-2">{messages.marksAwardDialogIntro}</ContentText>
           <fieldset className="grid gap-2">
             <legend className="sr-only">{messages.marksAwardDialogTitle}</legend>
@@ -129,11 +134,11 @@ export const CheckAwardDialog = ({
                   onChange={() => handleSelectCode(row.code)}
                 />
                 <span className="min-w-0 flex-1">{row.name}</span>
-                <span className="tabular-nums">+{row.maxPoints}</span>
+                <span className="tabular-nums">+{row.usualPoints}</span>
               </label>
             ))}
           </fieldset>
-          {isActiveWork ? (
+          {isLessonDate ? (
             <ContentText className="text-sm text-ink-2">
               {fillMessage(messages.marksActiveWorkLesson, { date: lessonDateLabel })}
             </ContentText>
@@ -155,21 +160,17 @@ export const CheckAwardDialog = ({
               </ContentText>
             </div>
           )}
-          <div className="grid gap-1">
-            <Label htmlFor="check-award-points">{achievementMessages.awardPointsLabel}</Label>
-            <Input
-              id="check-award-points"
-              name="points"
-              inputMode="numeric"
-              value={points}
-              disabled={pending}
-              className="tabular-nums sm:max-w-[8rem]"
-              onChange={(event) => setPoints(Number(event.target.value) || 0)}
-            />
-            <ContentText tone="secondary" className="text-sm">
-              {fillMessage(messages.marksAwardPointsHint, { catalog: selected.catalogPoints })}
-            </ContentText>
-          </div>
+          <ManualAwardPointsField
+            value={points}
+            onValueChange={(next) => {
+              setPoints(next);
+              setPointsTouched(true);
+            }}
+            achievement={{ ...selected, isEvent: true }}
+            error={pointsTouched ? pointsError : null}
+            disabled={pending}
+            messages={achievementMessages}
+          />
           <div className="grid gap-1">
             <Label htmlFor="check-award-reason">{achievementMessages.awardReasonLabel}</Label>
             <Input
@@ -183,7 +184,7 @@ export const CheckAwardDialog = ({
             <Button type="button" variant="ghost" disabled={pending} onClick={() => onOpenChange(false)}>
               {achievementMessages.cancel}
             </Button>
-            <Button type="submit" disabled={pending} aria-busy={pending}>
+            <Button type="submit" disabled={pending || pointsError !== null} aria-busy={pending}>
               {pending ? (
                 <>
                   <Loader2Icon className="size-4 animate-spin" aria-hidden />

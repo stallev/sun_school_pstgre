@@ -60,15 +60,15 @@
 
 Крупнее ориентира ~400 строк: объединено из-за предела в пять CU.
 
-- [ ] P30-T6 · T1 · Spec: [экраны §5.4, §6](../specs/achievements_screens_spec.md) · Prototype: `awardDialog`, `awardList`, `revokeDialog`
+- [x] P30-T6 · T1 · Spec: [экраны §5.4, §6](../specs/achievements_screens_spec.md) · Prototype: `awardDialog`, `awardList`, `revokeDialog`
       Files: `apps/web/src/components/achievements/{ManualAwardDialog,ManualAwardDialogForm,PupilAchievementPanelContent,RevokeAwardDialog}.client.tsx`, `apps/web/src/data/achievements/load-manual-award-form.server.ts`, `apps/web/src/lib/achievements/manual-award-types.ts`, `apps/web/src/lib/messages/**`
       Acceptance: подставлены баллы группы, подсказка «Обычно N, максимум M»; пустое поле — ошибка, не 0; «Отозвать» только при `canRevoke`; тексты отзыва события; ru и en
       Paths: H [§5.4] · N [§6: пусто, выше максимума, окно прошло] · S n/a — право проверяет CU3
-- [ ] P30-T7 · T1 · Spec: [экраны §5.9](../specs/achievements_screens_spec.md) · Prototype: `checkAwardDialog`
+- [x] P30-T7 · T1 · Spec: [экраны §5.9](../specs/achievements_screens_spec.md) · Prototype: `checkAwardDialog`
       Files: `apps/web/src/components/teacher/CheckAwardDialog.client.tsx` (+ тест), `apps/web/src/data/checks/load-check-lesson-marks.server.ts`, `apps/web/src/lib/achievements/{catalog-display,check-lesson-marks-types}.ts`
       Acceptance: четыре события; дата только у двух выступлений; отозванные выдачи не в подписях
       Paths: H [§5.9] · N [повтор даты; отозванное] · S n/a — presentational и чтение своей группы
-- [ ] P30-T8 · T1 · Spec: [экраны §5.7](../specs/achievements_screens_spec.md)
+- [x] P30-T8 · T1 · Spec: [экраны §5.7](../specs/achievements_screens_spec.md)
       Files: `apps/web/src/components/achievements/{RewardCatalogDialog.client,GroupPointsRow}.tsx` (+ `GroupPointsRow.test.tsx`), `apps/web/src/data/achievements/{load-achievements-catalog-page,load-group-points-page}.server.ts`, `apps/web/src/lib/messages/**`
       Acceptance: admin задаёт максимум у `EVENT` (поле «Максимум баллов учителя» только при правиле `EVENT`, имя поля формы `maxManualPoints`); редактор группы показывает «максимум M» и ошибку у поля
       Paths: H [§5.7] · N [пусто = без максимума; значение выше максимума] · S n/a — право проверяет CU2

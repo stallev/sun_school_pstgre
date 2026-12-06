@@ -8,6 +8,10 @@ export type PupilAwardRow = {
   canRevoke: boolean;
   /** ISO instant until which a teacher may revoke; null for admin or when not revocable. */
   revokeUntil: string | null;
+  /** `revokeUntil` formatted in the school time zone and UI locale. */
+  revokeUntilLabel: string | null;
+  /** Repeatable event award (`EVENT`): revoke dialog frees the date (ADR-023). */
+  isEvent: boolean;
   evidenceLabels: string[];
   reason: string | null;
 };

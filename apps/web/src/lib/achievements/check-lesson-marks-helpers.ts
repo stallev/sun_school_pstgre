@@ -1,4 +1,5 @@
-import { ACTIVE_WORK_ACHIEVEMENT_CODE } from "@/lib/achievements/catalog-display";
+import { CHECK_LESSON_LESSON_DATE_CODES } from "@/lib/achievements/catalog-display";
 
-export const isCheckLessonActiveWorkCode = (code: string): boolean =>
-  code === ACTIVE_WORK_ACHIEVEMENT_CODE;
+/** True for events awarded «for this lesson» (no date field). */
+export const isCheckLessonLessonDateCode = (code: string): boolean =>
+  (CHECK_LESSON_LESSON_DATE_CODES as readonly string[]).includes(code);

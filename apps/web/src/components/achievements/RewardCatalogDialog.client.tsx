@@ -15,6 +15,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { ACHIEVEMENT_RULE_TYPE } from "@sunschool/domain";
+import { AlertText } from "@/components/atoms";
+import { resolveMessageKey } from "@/lib/messages/resolve-message-key";
 import type { CatalogRowDto } from "@/lib/achievements/catalog-display";
 import type { AchievementsCatalogMessages } from "@/lib/messages/pick-achievements-catalog-messages.server";
 import type { Dictionary } from "@/lib/messages/get-dictionary";
@@ -48,6 +51,12 @@ export const RewardCatalogDialog = ({
     formErrorFallback: messages.formError,
     onSuccess: () => onOpenChange(false),
   });
+
+  const isEvent = row?.ruleType === ACHIEVEMENT_RULE_TYPE.EVENT;
+  const maxManualPointsError =
+    state && !state.ok && state.fields?.maxManualPoints
+      ? resolveMessageKey(dictionaries, state.fields.maxManualPoints)
+      : null;
 
   const title = row ? messages.rewardDialogEdit : messages.rewardDialogCreate;
 
@@ -127,6 +136,23 @@ export const RewardCatalogDialog = ({
               {messages.fieldTiersHint}
             </ContentText>
           </div>
+          {isEvent ? (
+            <label className="grid gap-1 text-sm">
+              <span>{messages.fieldMaxManualPoints}</span>
+              <Input
+                name="maxManualPoints"
+                inputMode="numeric"
+                className="tabular-nums sm:max-w-[8rem]"
+                defaultValue={row?.maxManualPoints == null ? "" : String(row.maxManualPoints)}
+                aria-invalid={maxManualPointsError ? true : undefined}
+                disabled={pending}
+              />
+              {maxManualPointsError ? <AlertText>{maxManualPointsError}</AlertText> : null}
+              <ContentText tone="muted" className="text-sm">
+                {messages.fieldMaxManualPointsHint}
+              </ContentText>
+            </label>
+          ) : null}
           <DialogFooter className="pt-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>
               {messages.cancelLabel}

@@ -42,6 +42,7 @@ export const GroupPointsTable = ({
         editor.rows,
         drafts,
         messages.formError,
+        messages.eventRangeError,
       );
 
       if (Object.keys(nextErrors).length > 0) {

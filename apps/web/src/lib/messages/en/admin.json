@@ -55,6 +55,8 @@
     "field_tiers": "Tiers: count → points",
     "field_tiers_hint": "Empty tiers are ignored. New points apply only to future awards.",
     "field_tier_points_placeholder": "points",
+    "field_max_manual_points": "Maximum points for a teacher",
+    "field_max_manual_points_hint": "Empty - no more than the group points. A teacher picks from 1 up to the maximum.",
     "field_max_points": "Maximum bricks to deduct",
     "field_max_points_hint": "Teachers may issue fewer, not more.",
     "create_submit": "Create",
@@ -99,6 +101,7 @@
     "group_points_condition_series": "{length} in a row",
     "group_points_condition_accumulation": "{length} in total",
     "group_points_condition_event": "Each recital",
+    "group_points_condition_max": "maximum {max}",
     "group_points_condition_once": "Once",
     "tier_after_condition": "{prefix}after {condition} → {bricks}",
     "tier_points": {

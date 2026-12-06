@@ -59,6 +59,7 @@ export async function loadAchievementsCatalogPage(
     ruleType: row.ruleType,
     metric: row.metric,
     threshold: row.threshold,
+    maxManualPoints: row.maxManualPoints,
     isActive: row.isActive,
     tiers: row.tiers.map((tier) => ({
       tier: tier.tier,

@@ -22,6 +22,7 @@ const SAMPLE_REWARDS: CatalogRowDto[] = [
     isActive: true,
     tiers: [{ tier: 1, length: 3, points: 10 }],
     activePenaltyCount: 0,
+    maxManualPoints: null,
     kindLocked: true,
   },
 ];
@@ -42,6 +43,7 @@ const SAMPLE_PENALTIES: CatalogRowDto[] = [
     isActive: true,
     tiers: [],
     activePenaltyCount: 2,
+    maxManualPoints: null,
     kindLocked: true,
   },
 ];
