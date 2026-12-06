@@ -79,6 +79,8 @@ export async function cancelPenalty(
       actorUserId,
       organizationId,
       penalty.pupilId,
+      // The penalty's own year, so a closed year still answers PENALTY_YEAR_CLOSED below.
+      penalty.lesson.academicYearId,
     );
     if (access) return access;
 

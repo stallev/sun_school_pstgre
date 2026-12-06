@@ -558,8 +558,10 @@ const ACH = [
   { code:'first',    name:'Первый идеальный стих',  en:'First perfect verse',cat:'Память',      type:'Разовое',    rule:'Стих на «2» — впервые',                   tiers:[[1,2]], active:true },
   { code:'singing',  name:'Голос хора',             en:'Voice of the choir', cat:'Постоянство', type:'Накопление', rule:'Спевка, всего раз',                       tiers:[[5,5],[15,10]], active:true },
   { code:'hundred',  name:'Сто кирпичиков',         en:'One hundred bricks', cat:'Старание',    type:'Накопление', rule:'100 баллов за уроки (бонусы не считаются)', tiers:[[100,10]], active:true },
-  { code:'worship_recital', name:'Рассказал стихотворение на богослужении', en:'Recited a poem at the service', cat:'Память', type:'Событие', rule:'Вручную, дата события', tiers:[[1,6]], active:true },
-  { code:'active_work', name:'Активная работа на уроке', en:'Active work in class', cat:'Старание', type:'Событие', rule:'Вручную, за дату этого урока', tiers:[[1,3]], active:true }
+  { code:'scripture_recital', name:'Рассказал библейский отрывок на богослужении', en:'Recited a Bible passage at the service', cat:'Память', type:'Событие', rule:'Вручную, дата события', tiers:[[1,6]], max:15, active:true },
+  { code:'worship_recital', name:'Рассказал стихотворение на богослужении', en:'Recited a poem at the service', cat:'Память', type:'Событие', rule:'Вручную, дата события', tiers:[[1,6]], max:10, active:true },
+  { code:'lesson_talk', name:'Доклад по теме на уроке', en:'Talk on a topic in class', cat:'Старание', type:'Событие', rule:'Вручную, за дату этого урока', tiers:[[1,5]], max:10, active:true },
+  { code:'active_work', name:'Активная работа на уроке', en:'Active work in class', cat:'Старание', type:'Событие', rule:'Вручную, за дату этого урока', tiers:[[1,3]], max:5, active:true }
 ];
 /* Штрафы (анти-достижения, 7.5): только вручную, отрицательные баллы, можно снять */
 const PEN = [
@@ -1180,9 +1182,13 @@ const pen = code => PEN.find(x=>x.code===code);
 const sgnInt = v => (v>0?'+':v<0?'−':'') + Math.abs(v);
 const activePens = pid => S.penalties.filter(x=>x.pid===pid && !x.off);
 const lessonPen = (pid, lid) => S.penalties.find(x=>x.pid===pid && x.lid===lid && !x.off);
-const CHECK_AWARD_CODES = ['worship_recital', 'active_work'];
+const CHECK_AWARD_CODES = ['scripture_recital', 'worship_recital', 'lesson_talk', 'active_work'];
+const DATED_EVENT_CODES = ['scripture_recital', 'worship_recital'];
+const pointsHint = a => `Обычно ${a.tiers[0][1]}, максимум ${a.max}. Меньше — можно, больше — нельзя.`;
 const canMarkFromCheck = () => S.achMode.on && !(S.yearClosed && S.role!=='admin');
-const eventTaken = (pid, code, date) => S.awarded.some(x=>x.pid===pid && x.code===code && x.date===date);
+const eventTaken = (pid, code, date) => S.awarded.some(x=>x.pid===pid && x.code===code && x.date===date && !x.revoked);
+/* ADR-023: учитель отзывает только свою выдачу события, 7 дней (в прототипе — по отметке canOwnRevoke при выдаче). */
+const canRevokeOwn = a => KIND[ach(a.code).type]==='event' && a.src==='manual' && a.by===ME[S.role].name && !S.yearClosed;
 function checkEventCaptions(pid, lid){
   const L = lessonById(lid);
   return CHECK_AWARD_CODES.map(code=>{
@@ -1260,8 +1266,8 @@ function awardList(pid, canRevoke){
       <p class="font-medium">${ach(a.code).name} <span class="font-normal text-muted">· ${KIND[ach(a.code).type]==='event' ? 'событие' : TIER[a.tier]}${a.src==='manual' ? ' · вручную' : ''}</span></p>
       <p class="text-sm text-ink-2">${ach(a.code).rule}. ${a.ev && a.ev.length ? 'За уроки '+lessonsWord(a.ev) : 'Дата '+a.date} · ${a.revoked ? '<span class="text-muted">баллы сняты</span>' : '+'+a.pts+' '+plural(a.pts,'кирпичик','кирпичика','кирпичиков')}</p>
       ${a.reason ? `<p class="text-sm text-muted">Причина: ${a.reason}</p>` : ''}
-      ${a.revoked ? `<p class="mt-0.5 text-sm text-muted">Отозвано ${a.revoked.date}: ${a.revoked.reason}. Уроки остаются занятыми — повторно за них не выдаётся.</p>`
-        : canRevoke ? `<button type="button" data-act="ach-revoke" data-id="${a.id}" class="mt-1 -ml-1.5 inline-flex h-8 items-center gap-chip rounded-md px-1.5 text-sm text-ink-2 hover:bg-paper hover:text-ink">${ic('i-undo','size-4')} Отозвать</button>` : ''}
+      ${a.revoked ? `<p class="mt-0.5 text-sm text-muted">Отозвано ${a.revoked.date}: ${a.revoked.reason}. ${KIND[ach(a.code).type]==='event' ? 'Дату можно выдать заново.' : 'Уроки остаются занятыми — повторно за них не выдаётся.'}</p>`
+        : (canRevoke || canRevokeOwn(a)) ? `<button type="button" data-act="ach-revoke" data-id="${a.id}" class="mt-1 -ml-1.5 inline-flex h-8 items-center gap-chip rounded-md px-1.5 text-sm text-ink-2 hover:bg-paper hover:text-ink">${ic('i-undo','size-4')} Отозвать</button>` : ''}
     </div></li>`).join('')}</ul>`;
 }
 
@@ -3642,7 +3648,7 @@ function awardDialog(pid){
     <div class="grid grid-cols-1 gap-stack sm:grid-cols-2">
       <div><label for="aw-p" class="${LABEL}">Ученик</label><select id="aw-p" name="pid" data-input="award-re" class="${SEL}">${PUPILS.map(p=>`<option value="${p.id}" ${p.id===p0?'selected':''}>${p.name}</option>`).join('')}</select></div>
       <div><label for="aw-pts" class="${LABEL}">Баллы (кирпичики)</label><input id="aw-pts" name="pts" inputmode="numeric" value="${first.tiers[0][1]}" class="${FIELD} tabular-nums">
-        <p id="aw-hint" class="mt-1.5 text-sm text-muted">По каталогу: ${first.tiers[0][1]}. Больше — нельзя.</p></div>
+        <p id="aw-hint" class="mt-1.5 text-sm text-muted">${first.type==='Событие' ? pointsHint(first) : `По каталогу: ${first.tiers[0][1]}. Больше — нельзя.`}</p></div>
     </div>
     <div><label for="aw-a" class="${LABEL}">Достижение и уровень</label>
       <select id="aw-a" name="ach" data-input="award-re" class="${SEL}">${opts}</select></div>
@@ -3662,7 +3668,7 @@ function checkAwardDialog(pid, lid){
   const L = lessonById(lid);
   const radios = CHECK_AWARD_CODES.map((code,i)=>{ const a = ach(code);
     return `<label class="flex cursor-pointer items-center gap-stack rounded-lg border border-line px-3 py-2 has-[:checked]:border-cobalt-ink has-[:checked]:bg-cobalt-soft has-[:checked]:font-bold has-[:checked]:text-cobalt-ink">
-      <input type="radio" name="code" value="${code}" data-input="check-code" data-pts="${a.tiers[0][1]}" ${i===0?'checked':''} class="size-4 accent-cobalt-ink">
+      <input type="radio" name="code" value="${code}" data-input="check-code" data-pts="${a.tiers[0][1]}" data-max="${a.max}" ${i===0?'checked':''} class="size-4 accent-cobalt-ink">
       <span class="min-w-0 flex-1">${a.name}</span><span class="tabular-nums">+${a.tiers[0][1]}</span></label>`; }).join('');
   openDialog(dlgHead('Достижение', `${pupil(pid).name} · урок ${L.n} · ${L.d}`) + `
   <form data-form="check-award" data-pid="${pid}" data-lid="${lid}" class="mt-5 space-y-stack" novalidate>
@@ -3672,7 +3678,7 @@ function checkAwardDialog(pid, lid){
       <p class="mt-1.5 text-sm text-muted">По умолчанию — дата урока. Можно сменить в пределах года, не позже сегодня.</p></div>
     <p id="ck-lesson-wrap" class="hidden text-sm text-ink-2">За этот урок · ${L.d}</p>
     <div><label for="ck-pts" class="${LABEL}">Баллы</label><input id="ck-pts" name="pts" inputmode="numeric" value="${ach(CHECK_AWARD_CODES[0]).tiers[0][1]}" class="${FIELD} tabular-nums sm:w-32">
-      <p id="ck-hint" class="mt-1.5 text-sm text-muted">Не больше баллов группы (сейчас как в каталоге: ${ach(CHECK_AWARD_CODES[0]).tiers[0][1]}).</p></div>
+      <p id="ck-hint" class="mt-1.5 text-sm text-muted">${pointsHint(ach(CHECK_AWARD_CODES[0]))}</p></div>
     <div><label for="ck-r" class="${LABEL}">Причина</label><textarea id="ck-r" name="reason" rows="2" class="w-full rounded-lg border border-muted bg-surface px-3 py-2.5 focus:border-cobalt focus:outline-none" placeholder="Обязательно: попадёт в журнал"></textarea></div>
     ${dlgFoot('Выдать')}
   </form>`);
@@ -3693,7 +3699,7 @@ function checkPenaltyDialog(pid, lid){
 function revokeDialog(a){
   openDialog(dlgHead('Отозвать достижение?', `${pupil(a.pid).name} · ${ach(a.code).name} · ${TIER[a.tier]}`) + `
   <form data-form="revoke" data-id="${a.id}" class="mt-5 space-y-stack" novalidate>
-    <ul class="space-y-chip text-sm text-ink-2"><li>— Баллы (${a.pts}) снимутся с «набрано» кирпичиков.</li><li>— ${a.ev && a.ev.length ? `Уроки ${lessonsWord(a.ev)} останутся занятыми: за них это достижение этого уровня больше не выдаётся — ни автоматически, ни при пересчёте.` : `Дата ${a.date} останется занятой: повтор на эту дату не выдаётся.`}</li><li>— Отзыв окончателен и попадёт в журнал.</li></ul>
+    <ul class="space-y-chip text-sm text-ink-2"><li>— Баллы (${a.pts}) снимутся с «набрано» кирпичиков.</li><li>— ${a.ev && a.ev.length ? `Уроки ${lessonsWord(a.ev)} останутся занятыми: за них это достижение этого уровня больше не выдаётся — ни автоматически, ни при пересчёте.` : `Дата ${a.date} освободится: выдать можно заново.`}</li><li>— ${KIND[ach(a.code).type]==='event' ? 'Отзыв попадёт в журнал.' : 'Отзыв окончателен и попадёт в журнал.'}</li></ul>
     <div><label for="rv-r" class="${LABEL}">Причина</label><input id="rv-r" name="reason" class="${FIELD}" placeholder="Например: выдано по ошибочной оценке"></div>
     ${dlgFoot('Отозвать', B_DANGER_FILL)}
   </form>`);
@@ -4185,12 +4191,12 @@ document.addEventListener('change', e=>{
   }
   if (t.dataset.input==='pen-type'){ const p = t.selectedOptions[0].dataset.pts; document.getElementById('pn-q').value = p; document.getElementById('pn-hint').textContent = `По каталогу: ${p}. Меньше — можно, больше — нельзя.`; }
   if (t.dataset.input==='award-re'){ const f = t.form, [code,tier] = f.ach.value.split('|'), pts = f.ach.selectedOptions[0].dataset.pts;
-    document.getElementById('aw-proof').innerHTML = awardProof(+f.pid.value, code, +tier); f.pts.value = pts; document.getElementById('aw-hint').textContent = `По каталогу: ${pts}. Больше — нельзя.`; evCount(); }
-  if (t.dataset.input==='check-code'){ const worship = t.value==='worship_recital', pts = t.dataset.pts;
+    document.getElementById('aw-proof').innerHTML = awardProof(+f.pid.value, code, +tier); f.pts.value = pts; document.getElementById('aw-hint').textContent = ach(code).max ? pointsHint(ach(code)) : `По каталогу: ${pts}. Больше — нельзя.`; evCount(); }
+  if (t.dataset.input==='check-code'){ const worship = DATED_EVENT_CODES.includes(t.value), pts = t.dataset.pts;
     document.getElementById('ck-date-wrap').classList.toggle('hidden', !worship);
     document.getElementById('ck-lesson-wrap').classList.toggle('hidden', worship);
     document.getElementById('ck-pts').value = pts;
-    document.getElementById('ck-hint').textContent = `Не больше баллов группы (сейчас как в каталоге: ${pts}).`; }
+    document.getElementById('ck-hint').textContent = pointsHint(ach(t.value)); }
   if (t.name==='ev') evCount();
   if (t.dataset.input==='group-lang'){ const g = GROUPS.find(x=>x.name===S.groupEdit); g.lang = t.value; audit('Настройки группы · '+g.name, 'Язык и перевод Библии: '+BIBLE[g.lang]); toast('Перевод группы: '+BIBLE[g.lang]); }
   if (t.dataset.input==='award-ach'){ const p = t.selectedOptions[0].dataset.pts; document.getElementById('aw-pts').value = p; document.getElementById('aw-hint').textContent = `По каталогу: ${p}. Больше — нельзя.`; }
@@ -4238,8 +4244,9 @@ document.addEventListener('submit', e=>{
     const a = S.awarded.find(x=>x.id===f.dataset.id), reason = f.reason.value.trim();
     if (!reason) return fail('Укажите причину — она попадёт в журнал');
     a.revoked = { by:ME[S.role].name, date:TODAY, reason };
-    audit('Достижение отозвано · '+pupil(a.pid).name, `${ach(a.code).name} · ${TIER[a.tier]}, −${a.pts}; уроки ${lessonsWord(a.ev)} остаются занятыми`, reason);
-    closeDialog(); render(); toast('Отозвано. Пересчёт не выдаст это достижение за те же уроки.'); return;
+    const isEvent = KIND[ach(a.code).type]==='event';
+    audit('Достижение отозвано · '+pupil(a.pid).name, isEvent ? `${ach(a.code).name} · ${a.date}, −${a.pts}` : `${ach(a.code).name} · ${TIER[a.tier]}, −${a.pts}; уроки ${lessonsWord(a.ev)} остаются занятыми`, reason);
+    closeDialog(); render(); toast(isEvent ? 'Отозвано. Дату можно выдать заново.' : 'Отозвано. Пересчёт не выдаст это достижение за те же уроки.'); return;
   }
   if (kind==='penalty'){
     const pid = +f.pid.value, lid = +f.lid.value, x = pen(f.code.value), q = parseInt(f.qty.value,10), reason = f.reason.value.trim();
@@ -4267,9 +4274,9 @@ document.addEventListener('submit', e=>{
     closeDialog(); render(); toast('Каталог штрафов сохранён'); return;
   }
   if (kind==='award'){
-    const pid = +f.pid.value, [code,t] = f.ach.value.split('|'), tier = +t, a = ach(code), max = a.tiers[tier][1], p = parseInt(f.pts.value,10), reason = f.reason.value.trim();
-    if (!Number.isInteger(p) || p<0) return fail('Баллы — целое число от 0');
-    if (p > max) return fail(`Не больше значения из каталога (${max})`);
+    const pid = +f.pid.value, [code,t] = f.ach.value.split('|'), tier = +t, a = ach(code), isEv = KIND[a.type]==='event', max = isEv ? a.max : a.tiers[tier][1], p = Number(f.pts.value.trim() || NaN), reason = f.reason.value.trim();
+    if (!Number.isInteger(p) || p<(isEv?1:0)) return fail(isEv ? 'Укажите баллы: целое число от 1' : 'Баллы — целое число от 0');
+    if (p > max) return fail(`Не больше ${max}`);
     if (!reason) return fail('Укажите причину');
     if (KIND[a.type]==='event'){
       const dateErr = eventDateOk(f.eventOn && f.eventOn.value);
@@ -4291,12 +4298,12 @@ document.addEventListener('submit', e=>{
   if (kind==='check-award'){
     const pid = +f.dataset.pid, lid = +f.dataset.lid, code = f.code.value, a = ach(code), L = lessonById(lid);
     if (!a) return fail('Выберите достижение');
-    const iso = code==='active_work' ? isoOf(L.d) : f.eventOn.value;
+    const iso = DATED_EVENT_CODES.includes(code) ? f.eventOn.value : isoOf(L.d);
     const dateErr = eventDateOk(iso);
     if (dateErr) return fail(dateErr);
-    const date = ddmm(iso), max = a.tiers[0][1], p = parseInt(f.pts.value,10), reason = f.reason.value.trim();
-    if (!Number.isInteger(p) || p<0) return fail('Баллы — целое число от 0');
-    if (p > max) return fail(`Не больше значения из каталога (${max})`);
+    const date = ddmm(iso), max = a.max, p = Number(f.pts.value.trim() || NaN), reason = f.reason.value.trim();
+    if (!Number.isInteger(p) || p<1) return fail('Укажите баллы: целое число от 1');
+    if (p > max) return fail(`Не больше ${max}`);
     if (!reason) return fail('Укажите причину');
     if (eventTaken(pid, code, date)) return fail('Уже выдано на эту дату');
     S.awarded.push({ id:'M'+Date.now(), pid, code, tier:0, pts:p, ev:[], date, src:'manual', by:ME[S.role].name, reason });

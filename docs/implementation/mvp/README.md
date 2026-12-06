@@ -11,6 +11,7 @@
 
 Список документов реализации Sunday School. Каноническая карта проекта — [`architecture_master_index.md`](../../prds/architecture_master_index.md); этот файл — быстрый вход для исполнителя фазы.
 
+**P30 (2026-12-05)** — баллы событий по выбору учителя и отзыв своей выдачи: [`P30_tasks.md`](./tasks/P30_tasks.md); документы готовы, реализация не начата.  
 **P29 (2026-11-13)** — адаптивность, интервалы, поля 40,5 / 36 px, «воздух» и понятность (четвёртый аудит): [`P29_tasks.md`](./tasks/P29_tasks.md); документы и прототип готовы, реализация не начата. Номер P28 в навигаторе не используется.  
 **P27 (2026-11-04)** — подсказки «?» и остатки третьего аудита: [`P27_tasks.md`](./tasks/P27_tasks.md); документы и прототип готовы, реализация не начата.  
 **P26 (2026-11-04)** — по повторному аудиту и Sentry: [`P26_tasks.md`](./tasks/P26_tasks.md); реализована (CU1–CU10).  
@@ -49,8 +50,9 @@
 | P26 | Меню предпросмотра, журнал на языке пользователя, единые форматы, остатки экранов, пул БД ([ADR-019](../../prds/07_governance/adr_019_view_as_menu_and_db_pool.md)) | [P26](./phases_tasks_descriptions/P26_phase_description.md) | [P26](./tasks/P26_tasks.md) |
 | P27 | Подсказки «?» везде, журнал без UUID и дублей, русские пояса, склонения ([ADR-020](../../prds/07_governance/adr_020_term_hints_everywhere_and_audit_polish.md)) | [P27](./phases_tasks_descriptions/P27_phase_description.md) | [P27](./tasks/P27_tasks.md) |
 | P29 | Адаптивность оболочки (сайдбар с `xl`), шкала интервалов, поля 40,5 / 36 px, таблицы в обёртке, «воздух», правила «?» ([ADR-022](../../prds/07_governance/adr_022_responsive_shell_spacing_and_density.md)) | [P29](./phases_tasks_descriptions/P29_phase_description.md) | [P29](./tasks/P29_tasks.md) |
+| P30 | Баллы событий по выбору учителя, два новых события, отзыв своей выдачи ([ADR-023](../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md)) | [P30](./phases_tasks_descriptions/P30_phase_description.md) | [P30](./tasks/P30_tasks.md) |
 
-Нумерация фаз реализации (P01…P15, P23…P27, P29) не совпадает с промптами bootstrap (P0…P6).
+Нумерация фаз реализации (P01…P15, P23…P27, P29, P30) не совпадает с промптами bootstrap (P0…P6).
 
 ## Контракты
 

@@ -2,8 +2,8 @@
 
 **Тип:** Contract  
 **Статус:** Canonical  
-**Версия:** 1.3  
-**Дата:** 2026-11-05  
+**Версия:** 1.4  
+**Дата:** 2026-12-05  
 **Волна:** W8-11  
 **Зависит от:** [`adr_012_achievements_and_penalties.md`](../../../prds/07_governance/adr_012_achievements_and_penalties.md), [`achievements_spec.md`](../../../my_specs/achievements_spec.md) (ДС-1…ДС-15, ШТ-1…ШТ-10, §7, §9), [`database_schema_v1.md`](../../../prds/03_data_model/database_schema_v1.md) §4, §6, [`bricks_ledger_contract.md`](./bricks_ledger_contract.md) §3, [`homework_check_contract.md`](./homework_check_contract.md) §5.5–§5.8, [`authorization_matrix.md`](../../../prds/04_authorization_privacy/authorization_matrix.md) (AZ-52…AZ-57), [`domain_invariants.md`](../../../prds/02_domain_model/domain_invariants.md) PKG-03, INV-17, INV-23  
 **Связанные документы:** [`change_log_contract.md`](./change_log_contract.md), [`deletion_requests_contract.md`](./deletion_requests_contract.md), [`achievements_screens_spec.md`](../specs/achievements_screens_spec.md), [`architecture_master_index.md`](../../../prds/architecture_master_index.md)  
@@ -48,7 +48,7 @@
 | `confirm/defer/dismissAchievementSuggestion` | `TEACHER` (группа предложения, активный год), `ADMIN` | подтверждение предложения в выдачу, отложить, отклонить ([контракт](./achievement_suggestions_contract.md) §5) | AZ-66 |
 | `recalculateAchievements` | `ADMIN` | пересчёт учеников года | AZ-52 |
 | `awardManually` | `TEACHER` (своя), `ADMIN` | ручная выдача, в том числе разовое событие `EVENT` (§6.4) | AZ-53 |
-| `revokeAward` | `ADMIN` | отзыв | AZ-54 |
+| `revokeAward` | `ADMIN`; `TEACHER` — своя выдача `EVENT` в окне (§6.4) | отзыв | AZ-54 |
 | `issuePenalty` | `TEACHER` (своя), `ADMIN` | действующий штраф | AZ-53 |
 | `cancelPenalty` | `TEACHER` (своя, год `ACTIVE`), `ADMIN` | снятие | AZ-53 |
 
@@ -59,11 +59,12 @@
 | Операция | Поле | Правило |
 |----------|------|---------|
 | `upsertAchievement` | `kind` | `REWARD` или `PENALTY`; после первой выдачи или штрафа не меняется |
+| | `maxManualPoints` | только `EVENT`: целое ≥ 1 или пусто; баллы уровня не больше него ([ADR-023](../../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md)) |
 | | тексты | `name` / `description` ru и en обязательны (ДС-9) |
 | | `ruleType`, `metric`, `threshold`, уровни | только для `REWARD`; у штрафа их нет, один уровень с `points < 0` |
 | | `points` уровня | награда: целое ≥ 0; штраф: целое < 0 |
 | `setGroupAchievementMode` | `enabled` | включение пишет закрытие открытого периода и запускает пересчёт учеников группы; выключение открывает период с `starts_at` = сейчас |
-| `awardManually` | `tier`, `points` | `points` ≤ баллов уровня каталога; причина обязательна |
+| `awardManually` | `tier`, `points` | причина обязательна; `points` — целое, пустое значение отклоняется. `EVENT`: от 1 до эффективного максимума (§6.4). Остальные правила: от 0 до эффективных баллов уровня |
 | | `checkIds` | для правила — не меньше N фактов уровня; занятый факт этого уровня отклоняется; «не засчитан» отметить можно (ДС-13); для `EVENT` не принимаются |
 | | `eventOn` | только `EVENT`: дата события (`date`), в границах года, не позже сегодня по поясу школы; ключ повторяемости (§6.4) |
 | `revokeAward` | `reason` | обязательна; повторный отзыв отклонён |
@@ -71,7 +72,7 @@
 | `cancelPenalty` | `reason` | обязательна; в закрытом году — только admin (ШТ-10) |
 | `recalculateAchievements` | `yearId` | по умолчанию активный год; admin может передать закрытый |
 
-**Не принимается с клиента:** автор, время, `rule_snapshot`, признак «засчитан» для автопересчёта, `award_key`.
+**Не принимается с клиента:** автор, время, `rule_snapshot`, признак «засчитан» для автопересчёта, `award_key`, максимум баллов, право отзыва.
 
 ## 6. Happy path
 
@@ -81,9 +82,17 @@
 - Баллы в каталоге — **значения по умолчанию**. Группа может переопределить баллы уровня и размер штрафа на год ([`achievement_group_points_contract.md`](./achievement_group_points_contract.md), ADR-015); решает `resolveEffectivePoints`. Пороги и условия глобальны. Seed не затирает баллы существующих строк.
 - `practice` остаётся `is_active = false` до волны 3. Неактивная строка не участвует в `evaluate`.
 - Признак `requires_confirmation` (ADR-016): у `verses` — `true` (миграция P23); seed не затирает значение существующей строки. Правило `EVENT` — только ручная выдача, `evaluate` его пропускает, как `MANUAL`.
-- Строка `worship_recital` («Рассказал стихотворение на богослужении» / “Recited a poem at the service”): `REWARD`, `EVENT`, категория `MEMORY`, `metric = null`, `threshold = null`, один уровень `{ tier: 1, length: 1, points: 6 }`, `requires_confirmation = false`, `is_active = true`. Создаётся seed (P23-CU3).
-- Строка `active_work` («Активная работа на уроке» / “Active work in class”, ADR-021): `REWARD`, `EVENT`, категория `EFFORT`, `metric = null`, `threshold = null`, один уровень `{ tier: 1, length: 1, points: 3 }`, `requires_confirmation = false`, `is_active = true`. Создаётся seed той же формы, что `worship_recital`. Редактор баллов группы подхватывает строку сам (уровень 1), как `worship_recital`.
-- С проверки ДЗ (`/lessons/[lessonId]/check` и `/lessons/[lessonId]/table`) в диалог попадают только `worship_recital` и `active_work` плюс действующие штрафы каталога. Это состав диалога, не новый use-case: `awardManually` и `issuePenalty` не меняются, серверный список «только эти два кода» не вводится. Дата `active_work` в этом диалоге скрыта и равна дате урока; ключ события по-прежнему ученик + достижение + дата (два урока одного дня делят ключ — ADR-021 §4 п. 4). Статус `CHECK_COMPLETED` выдачу не блокирует.
+- Четыре строки событий ([ADR-023](../../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md) §4 п. 1): все `REWARD`, `EVENT`, `metric = null`, `threshold = null`, один уровень `{ tier: 1, length: 1 }`, `requires_confirmation = false`, `is_active = true`.
+
+| Код | Название (RU) | Категория | Обычно (`points`) | Максимум (`max_manual_points`) |
+|-----|---------------|-----------|------------------:|-------------------------------:|
+| `scripture_recital` | Рассказал библейский отрывок на богослужении | `MEMORY` | 6 | 15 |
+| `worship_recital` | Рассказал стихотворение на богослужении | `MEMORY` | 6 | 10 |
+| `lesson_talk` | Доклад по теме на уроке | `EFFORT` | 5 | 10 |
+| `active_work` | Активная работа на уроке | `EFFORT` | 3 | 5 |
+
+- Seed создаёт отсутствующие строки и не затирает баллы и максимум существующих; максимум уже созданным `worship_recital` и `active_work` проставляет миграция P30. Редактор баллов группы подхватывает строки сам (уровень 1).
+- С проверки ДЗ (`/lessons/[lessonId]/check` и `/lessons/[lessonId]/table`) в диалог попадают четыре события и действующие штрафы каталога. Это состав диалога, серверный список кодов не вводится. Дата `active_work` и `lesson_talk` в этом диалоге скрыта и равна дате урока; у `worship_recital` и `scripture_recital` по умолчанию дата урока. Ключ события — ученик + достижение + дата (два урока одного дня делят ключ — ADR-021 §4 п. 4). Статус `CHECK_COMPLETED` выдачу не блокирует.
 - Журнал: `achievement.catalog_upserted`, `achievement.catalog_toggled`.
 
 ### 6.2 `evaluatePupil`
@@ -116,9 +125,11 @@
 ### 6.4 Ручная выдача и отзыв
 
 - Предусловия выдачи: флаг и режим включены, строка каталога активна, вид `REWARD`. Снимок правила пишется с сервера. Журнал `achievement.awarded`.
-- **Разовое событие `EVENT`** (ADR-016 §4 п. 10): доказательства не требуются и не пишутся; выдача повторяема — `award_key` = `buildAchievementAwardKey` + ключ события `eventOn` (ADR-016 §10 Q-1, закрыт: ключ события = дата `eventOn` в поясе школы; повтор с той же датой → `CONFLICT`, проверка по `award_key` до записи; отозванная выдача ключ не освобождает); потолок `points` — эффективные баллы уровня 1 (`resolveEffectivePoints`) группы активного зачисления ученика на `eventOn`; причина обязательна, как у любой ручной выдачи. Журнал `achievement.awarded`. Строка автоматически видна в редакторе баллов группы (уровень 1).
+- **Разовое событие `EVENT`** (ADR-016 §4 п. 10): доказательства не требуются и не пишутся; выдача повторяема — `award_key` = `buildAchievementAwardKey` + ключ события `eventOn` (ADR-016 §10 Q-1, закрыт: ключ события = дата `eventOn` в поясе школы; повтор с той же датой → `CONFLICT`, проверка по `award_key` до записи; отзыв ключ освобождает, ADR-023 §4 п. 8); «обычные» баллы — эффективные баллы уровня 1 (`resolveEffectivePoints`) группы зачисления ученика на `eventOn`; потолок `points` — `max_manual_points`, а если он пуст — «обычные» (ADR-023 §4 п. 2–3); teacher должен быть назначен на эту группу, иначе `NOT_FOUND`; причина обязательна, как у любой ручной выдачи. Журнал `achievement.awarded`. Строка автоматически видна в редакторе баллов группы (уровень 1).
 - Подтверждение предложения — не ручная выдача: отдельная операция ([`achievement_suggestions_contract.md`](./achievement_suggestions_contract.md) §6.2), журнал `achievement.suggestion_confirmed`.
-- Отзыв: только admin, причина, баллы выходят из бонуса, доказательства остаются. Журнал `achievement.revoked`. Повторная выдача того же уровня за те же проверки невозможна, в том числе вручную (ДС-7).
+- Отзыв: причина обязательна, баллы выходят из бонуса, строка не удаляется. Журнал `achievement.revoked`. Блокировка ученика и `updateMany where revoked_at IS NULL`. Для правил с доказательствами доказательства остаются, повторная выдача того же уровня за те же проверки невозможна (ДС-7). Для `EVENT` отзыв ставит `award_key = NULL`, дата хранится в `rule_snapshot.eventOn`.
+- **Кто отзывает.** Admin — любую выдачу. Teacher — только если выдача `MANUAL` и `EVENT`, выдана им самим, год `ACTIVE`, с `awarded_at` прошло не больше `EVENT_TEACHER_REVOKE_WINDOW_DAYS` = 7 суток и он учит ученика в этом году. Режим группы отзыву не мешает.
+- Снимок события дополняется `maxPoints` и `eventOn`; `achievement.awarded` пишет `points`, `usualPoints`, `maxPoints`.
 
 ### 6.5 Штраф
 
@@ -141,7 +152,10 @@
 | Режим выключен | ручная выдача, штраф, показ «кого отметить» | `ACHIEVEMENT_MODE_OFF` | `teacher.achievements.mode_off` | отказ |
 | Вид зафиксирован | смена `kind` после выдачи | `ACHIEVEMENT_KIND_LOCKED` | `admin.achievements.kind_locked` | каталог не изменён |
 | Строка выключена | выдача или штраф по неактивной | `ACHIEVEMENT_INACTIVE` | `teacher.achievements.inactive` | отказ |
-| Баллы выше каталога | ручная выдача или штраф | `ACHIEVEMENT_POINTS_EXCEED` / `PENALTY_POINTS_EXCEED` | `teacher.achievements.points_exceed` | отказ |
+| Баллы вне границ | ручная выдача или штраф; `EVENT` — меньше 1 или выше максимума | `ACHIEVEMENT_POINTS_EXCEED` / `PENALTY_POINTS_EXCEED`; меньше 1 или пусто — `VALIDATION` | `teacher.achievements.points_exceed` / `points_required` | отказ |
+| Отзыв не разрешён | teacher: чужая выдача или не `EVENT` | `ACHIEVEMENT_REVOKE_NOT_ALLOWED` | `teacher.achievements.revoke_not_allowed` | отказ |
+| Окно отзыва прошло | teacher: больше 7 суток | `ACHIEVEMENT_REVOKE_WINDOW_EXPIRED` | `teacher.achievements.revoke_window_expired` | отказ |
+| Отзыв в закрытом году | teacher | `ACHIEVEMENT_YEAR_CLOSED` | `teacher.achievements.year_closed` | отказ |
 | Мало уроков | отмечено < N | `ACHIEVEMENT_EVIDENCE_SHORT` | `teacher.achievements.evidence_short` | отказ |
 | Урок занят | факт уже в доказательствах уровня | `ACHIEVEMENT_EVIDENCE_TAKEN` | `teacher.achievements.evidence_taken` | отказ |
 | Дата события не подходит | `EVENT`: нет `eventOn`, дата вне года ученика, в будущем, нет зачисления на дату; либо `checkIds` / `eventOn` не для своего типа правила | `VALIDATION` (`fields.eventOn` / `fields.checkIds`) | `teacher.achievements.event_date_invalid` / `event_no_evidence` | отказ |
@@ -159,7 +173,7 @@
 
 | Путь | Требование | AZ |
 |------|------------|----|
-| S-1 | Каталог, ручной пересчёт и отзыв — только admin, проверка по БД | AZ-52, AZ-54 |
+| S-1 | Каталог (включая максимум) и ручной пересчёт — только admin; отзыв — admin или teacher по §6.4; проверка по БД | AZ-52, AZ-54 |
 | S-2 | Выдача, штраф, снятие, режим — своя группа или admin | AZ-53, AZ-55, AZ-D4 |
 | S-3 | Чтение выдач и штрафов — как баланс кирпичиков | AZ-57 |
 | S-4 | Флаг проверяется в use-case, не только в UI | ADR-012 |
@@ -177,6 +191,7 @@
 | Два штрафа на один урок | частичный уникальный индекс одного `ACTIVE` | второй — `PENALTY_ONE_ACTIVE` |
 | Два подтверждения одного предложения | условный `updateMany where status = SUGGESTED` | второе — `ACHIEVEMENT_SUGGESTION_RESOLVED` |
 | Двойной клик выдачи события | `disabled`; `award_key` с `eventOn` | вторая — `CONFLICT` |
+| Два отзыва одной выдачи | блокировка ученика; `updateMany where revoked_at IS NULL` | второй — `ACHIEVEMENT_ALREADY_REVOKED` |
 | Правка проверки во время пересчёта | пересчёт читает факты внутри своей транзакции после блокировки | видит зафиксированную правку или предыдущее состояние, не смесь |
 
 ## 10. Drift & consistency
@@ -210,7 +225,7 @@
 - [ ] Уроки периода выключения — пропуск — исход: тест §7.3.
 - [ ] Завершение проверки при выключенном флаге не пишет выдачу — исход: тест.
 - [ ] Штраф не меняет оценки и не создаёт выдачу; второй `ACTIVE` на урок отклонён — исход: тест.
-- [ ] Teacher не отзывает и не открывает каталог; чужой ученик — `NOT_FOUND` — исход: тест policy.
+- [ ] Teacher не открывает каталог и отзывает только свою `EVENT`-выдачу в окне; чужой ученик — `NOT_FOUND` — исход: тест policy.
 - [ ] Стирание данных ребёнка удаляет выдачи, доказательства и штрафы — исход: тест процедуры удаления.
 
 ## 13. Open questions
@@ -238,6 +253,7 @@
 - Не вызывать `evaluate` вне интерактивной транзакции с блокировкой ученика.
 - Коды `ACHIEVEMENT_` и `PENALTY_` добавить в domain до использования в DAL.
 - Не заводить allow-list кодов для проверки ДЗ и не менять `award_key` события ключом урока (ADR-021).
+- Максимум, ключ и право отзыва считает сервер (ADR-023).
 
 ## Change log
 
@@ -248,3 +264,4 @@
 | 2026-11-02 | v1.2 — ADR-016 (P23): §4 операции предложений и `EVENT`, §5 `eventOn`, §6.1 `requires_confirmation` и `worship_recital`, §6.2 ветка предложения, §6.4 событие, §7–§9 |
 | 2026-11-02 | v1.2.1 — P23-CU8: Q-1 закрыт (ключ события = дата `eventOn`), §5/§6.4/§9 уточнены |
 | 2026-11-05 | v1.3 — ADR-021: §6.1 строка `active_work`; с проверки в диалог попадают только `worship_recital` и `active_work`, use-case не меняется |
+| 2026-12-05 | v1.4 — ADR-023 (P30): четыре события и `max_manual_points`, выбор баллов, права по дате, отзыв своей выдачи, освобождение ключа события |

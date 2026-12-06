@@ -2,8 +2,8 @@
 
 **Тип:** Contract  
 **Статус:** Canonical  
-**Версия:** 1.0  
-**Дата:** 2026-10-24  
+**Версия:** 1.1  
+**Дата:** 2026-12-05  
 **Волна:** W12-06  
 **Зависит от:** [`adr_015_group_achievement_points.md`](../../../prds/07_governance/adr_015_group_achievement_points.md), [`achievements_and_penalties_contract.md`](./achievements_and_penalties_contract.md) §4–§6, [`database_schema_v1.md`](../../../prds/03_data_model/database_schema_v1.md) §4, [`authorization_matrix.md`](../../../prds/04_authorization_privacy/authorization_matrix.md) (AZ-55, AZ-65), [`monorepo_boundaries_contract.md`](./monorepo_boundaries_contract.md)  
 **Связанные документы:** [`change_log_contract.md`](./change_log_contract.md), [`school_year_and_groups_contract.md`](./school_year_and_groups_contract.md), [`achievements_screens_spec.md`](../specs/achievements_screens_spec.md)  
@@ -41,7 +41,7 @@
 | `grade_settings_id` | uuid | FK `grade_settings`; удаляется вместе с настройками года только процедурой удаления года |
 | `achievement_id` | uuid | FK `achievement` |
 | `tier` | int | 1…3 для `REWARD`, `0` для `PENALTY`; уникально `(grade_settings_id, achievement_id, tier)` |
-| `points` | int | `REWARD`: ≥ 0; `PENALTY`: < 0 |
+| `points` | int | `REWARD`: ≥ 0; `REWARD` с правилом `EVENT`: от 1 до `achievement.max_manual_points`, если он задан; `PENALTY`: < 0 |
 | `created_at`, `updated_at` | timestamptz | — |
 
 Переопределение допустимо только для уровня, который есть в глобальном каталоге. Строк «как в глобальном» не хранят: при сохранении значение, равное глобальному, удаляет строку.
@@ -59,7 +59,7 @@
 |------|---------|
 | `gradeId`, `academicYearId` | год по умолчанию — активный; teacher в закрытом году — `ACHIEVEMENT_YEAR_CLOSED` |
 | `items[]` | ≥ 1, ≤ 64, без дублей `(achievementId, tier)`; неизвестное достижение или уровень — `VALIDATION` |
-| `points` | целое; награда ≥ 0, штраф < 0 (в UI вводится модуль); иначе `ACHIEVEMENT_GROUP_POINTS_INVALID` |
+| `points` | целое; награда ≥ 0, штраф < 0 (в UI вводится модуль); событие `EVENT` — от 1 до максимума ([ADR-023](../../../prds/07_governance/adr_023_event_points_range_and_teacher_revoke.md) §4 п. 4); иначе `ACHIEVEMENT_GROUP_POINTS_INVALID` |
 | `sourceGradeId` (copy) | тот же год; источник тоже должен быть доступен актору |
 
 **Не принимается с клиента:** автор, время, итоговые баллы выдачи, `rule_snapshot`.
@@ -77,12 +77,14 @@
 
 `resolveEffectivePoints(global, override)` — чистая функция в `@sunschool/domain`: переопределение, если есть, иначе глобальное. DAL загружает переопределения группы-года одним запросом и передаёт функции. Прямое чтение `tier.points` / `achievement.threshold` для решения о баллах вне этой функции запрещено.
 
+Для `EVENT` читатель берёт `min(эффективные баллы, max_manual_points)`: понижение максимума не переписывает строки группы.
+
 ### 6.3 Читатели
 
 | Где | Что делает |
 |-----|------------|
 | `evaluatePupil` | эффективные баллы по группе урока завершающей проверки; пороги `length` глобальные |
-| `awardManually` | потолок `points` — эффективные баллы группы ученика на день урока выдачи |
+| `awardManually` | правила — потолок `points` равен эффективным баллам группы ученика; `EVENT` — эффективные баллы группы на `eventOn` служат «обычным» значением, потолок — `max_manual_points` (пуст — «обычные») |
 | `issuePenalty`, форма штрафа | потолок по модулю — эффективный размер группы урока |
 | Снимок выдачи | в `rule_snapshot` добавить `pointsSource` (`global` / `grade`) и `gradeId`; прошлые выдачи не меняются |
 
@@ -96,7 +98,7 @@
 |------|-------|
 | Уровня нет в каталоге | `VALIDATION`, пакет не применяется |
 | Закрытый год, teacher | `ACHIEVEMENT_YEAR_CLOSED` |
-| Штраф ≥ 0 или награда < 0 | `ACHIEVEMENT_GROUP_POINTS_INVALID` |
+| Штраф ≥ 0, награда < 0, `EVENT` вне 1…максимум | `ACHIEVEMENT_GROUP_POINTS_INVALID` |
 | Пустой пакет или > 64 | `VALIDATION` |
 | Источник copy из другого года | `VALIDATION` |
 
@@ -175,3 +177,4 @@
 | Date | Change |
 |------|--------|
 | 2026-10-24 | v1.0 — Canonical (W12-06, P15) |
+| 2026-12-05 | v1.1 — ADR-023: границы баллов `EVENT`, максимум не задаётся группой |
