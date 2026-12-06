@@ -62,7 +62,7 @@ export const CheckPupilMarksInline = ({
   }
 
   return (
-    <div className="mt-3 space-y-2 border-t border-line pt-3">
+    <div className="mt-2 space-y-chip border-t border-line pt-2">
       {captions}
       {penaltyLine}
       <div className="flex flex-wrap gap-2">

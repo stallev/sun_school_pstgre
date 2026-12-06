@@ -139,6 +139,7 @@ export const SPACE_TOKENS: readonly SpaceToken[] = [
   { variable: "--space-chip", theme: "--spacing-chip", utility: "gap-chip", rem: ["0.45", "0.45", "0.45"], px: ["8.1", "8.1", "8.1"], role: "chain of chips / tabs / buttons, both axes" },
   { variable: "--space-stack", theme: "--spacing-stack", utility: "gap-stack", rem: ["0.9", "0.9", "0.9"], px: ["16.2", "16.2", "16.2"], role: "between blocks inside a card, between form fields" },
   { variable: "--space-card", theme: "--spacing-card", utility: "p-card", rem: ["0.9", "1.35", "1.35"], px: ["16.2", "24.3", "24.3"], role: "card → card, card padding" },
+  { variable: "--space-card-sm", theme: "--spacing-card-sm", utility: "p-card-sm", rem: ["0.65", "0.65", "0.65"], px: ["11.7", "11.7", "11.7"], role: "compact record card padding on mobile lists (bricks, lesson table)" },
   { variable: "--space-section", theme: "--spacing-section", utility: "py-section", rem: ["1.8", "2.2", "2.2"], px: ["32.4", "39.6", "39.6"], role: "section → section of a page" },
   { variable: "--space-page-x", theme: "--spacing-page", utility: "px-page", rem: ["0.9", "1.35", "1.8"], px: ["16.2", "24.3", "32.4"], role: "side padding of the shell container" },
 ];

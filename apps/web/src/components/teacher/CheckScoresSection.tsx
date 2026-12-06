@@ -101,7 +101,7 @@ export const CheckScoresSection = ({
   );
 
   const scalesColumn = (
-    <div className="divide-y divide-line">
+    <div className="grid grid-cols-2 gap-x-stack xl:block xl:divide-y xl:divide-line">
       {isReview ? null : hasTest ? (
         <CheckScaleField
           label={fieldLabel(messages.testLabel)}
@@ -114,7 +114,7 @@ export const CheckScoresSection = ({
           onValueChange={onTestScoreChange}
         />
       ) : (
-        <ContentText tone="secondary" className="py-3 text-sm">{messages.noTestOnLesson}</ContentText>
+        <ContentText tone="secondary" className="col-span-2 py-3 text-sm">{messages.noTestOnLesson}</ContentText>
       )}
       <CheckScaleField
         label={fieldLabel(messages.notebookLabel)}

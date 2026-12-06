@@ -95,7 +95,7 @@ describe("LessonCheckTable mobile score pad", () => {
     vi.stubGlobal(
       "matchMedia",
       vi.fn((query: string) => ({
-        matches: query.includes("min-width: 768px") ? harness.mdUp : false,
+        matches: /min-width: (768|1024)px/.test(query) ? harness.mdUp : false,
         media: query,
         onchange: null,
         addEventListener: vi.fn(),

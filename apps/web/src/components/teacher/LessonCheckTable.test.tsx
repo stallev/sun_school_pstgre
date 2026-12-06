@@ -34,6 +34,10 @@ vi.mock("@/lib/ui/use-md-up", () => ({
   useMdUp: () => false,
 }));
 
+vi.mock("@/lib/ui/use-lg-up", () => ({
+  useLgUp: () => false,
+}));
+
 const messages = {
   tablePageTitle: "Таблица всех оценок",
   tableGroupMemory: "Стихи",
