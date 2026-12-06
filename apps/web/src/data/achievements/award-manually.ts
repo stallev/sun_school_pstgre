@@ -11,6 +11,7 @@ import {
   MUTATION_ERROR_CODES,
   buildAchievementAwardKey,
   getCalendarDateInTimeZone,
+  resolveEventPointsRange,
   type MutationErr,
   type MutationResult,
 } from "@sunschool/domain";
@@ -22,7 +23,7 @@ import { loadActorOrganizationId, lockPupilRow } from "../school/school-pupil-sh
 import { revalidateBricksCaches } from "../bricks/revalidate-bricks-cache";
 import { buildAchievementRuleSnapshot } from "./achievement-award-snapshot.server";
 import { readFeaturesAchievementsEnabled } from "./achievement-feature.server";
-import { assertAwardManuallyAccess } from "./achievement-mutate-access.server";
+import { assertAwardEventGradeAccess, assertAwardManuallyAccess } from "./achievement-mutate-access.server";
 import { loadGradeAchievementMode } from "./achievement-mode.server";
 import {
   loadGroupAchievementPointsOverrides,
@@ -32,6 +33,7 @@ import {
 const SCHOOL_TIMEZONE_KEY = "school_timezone";
 const DEFAULT_SCHOOL_TIMEZONE = "UTC";
 const EVENT_DATE_INVALID = "teacher.achievements.event_date_invalid";
+const POINTS_REQUIRED = "teacher.achievements.points_required";
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const awardManuallyInputSchema = z
@@ -175,6 +177,7 @@ export async function awardManually(
         metric: true,
         threshold: true,
         isActive: true,
+        maxManualPoints: true,
         tiers: { where: { tier: parsed.data.tier } },
       },
     });
@@ -207,6 +210,13 @@ export async function awardManually(
         hasChecks: parsed.data.checkIds.length > 0,
       });
       if (!event.ok) return event;
+      const gradeAccess = await assertAwardEventGradeAccess(
+        tx,
+        actorUserId,
+        event.gradeId,
+        academicYearId,
+      );
+      if (gradeAccess) return gradeAccess;
       ceilingGradeId = event.gradeId;
       eventOn = event.eventOn;
     } else if (parsed.data.eventOn !== undefined) {
@@ -225,7 +235,19 @@ export async function awardManually(
       parsed.data.tier,
     );
 
-    if (parsed.data.points > effectiveTier.points) {
+    const eventRange = isEvent
+      ? resolveEventPointsRange(effectiveTier.points, achievement.maxManualPoints)
+      : null;
+    if (eventRange && parsed.data.points < 1) {
+      return {
+        ok: false,
+        code: MUTATION_ERROR_CODES.VALIDATION,
+        message: POINTS_REQUIRED,
+        fields: { points: POINTS_REQUIRED },
+      };
+    }
+    const pointsCeiling = eventRange ? eventRange.max : effectiveTier.points;
+    if (parsed.data.points > pointsCeiling) {
       return {
         ok: false,
         code: MUTATION_ERROR_CODES.ACHIEVEMENT_POINTS_EXCEED,
@@ -327,7 +349,11 @@ export async function awardManually(
           ruleSnapshot: buildAchievementRuleSnapshot(
             achievement,
             { tier: catalogTier, length: catalogLength, points: effectiveTier.points },
-            { pointsSource: effectiveTier.pointsSource, gradeId: ceilingGradeId },
+            {
+              pointsSource: effectiveTier.pointsSource,
+              gradeId: ceilingGradeId,
+              ...(eventRange && eventOn !== undefined ? { maxPoints: eventRange.max, eventOn } : {}),
+            },
           ),
           source: AWARD_SOURCE.MANUAL,
           awardedById: actorUserId,
@@ -360,6 +386,9 @@ export async function awardManually(
           achievementId: parsed.data.achievementId,
           tier: parsed.data.tier,
           ...(eventOn === undefined ? {} : { eventOn }),
+          ...(eventRange
+            ? { points: parsed.data.points, usualPoints: eventRange.usual, maxPoints: eventRange.max }
+            : {}),
         },
       });
 

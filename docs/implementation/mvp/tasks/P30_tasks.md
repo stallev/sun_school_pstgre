@@ -36,11 +36,11 @@
 
 ### P30-CU2 — feat(policy): bound event points and require the group on the event date · Review: reviewer · Commit: auto
 
-- [ ] P30-T3 · T3 · Contract: [§5, §6.4, §7](../contracts/achievements_and_penalties_contract.md) · AZ-53
+- [x] P30-T3 · T3 · Contract: [§5, §6.4, §7](../contracts/achievements_and_penalties_contract.md) · AZ-53
       Files: `apps/web/src/data/achievements/{award-manually,achievement-award-snapshot.server,achievement-mutate-access.server}.ts` (+ тесты), `packages/policy/server/src/achievements-mutate.ts`, `apps/web/src/lib/messages/{ru,en}/teacher.json`
       Acceptance: новый ключ `teacher.achievements.points_required` (ru/en), текст `points_exceed` — «больше максимума», не «каталога»; `EVENT` — 1…максимум (15 проходит, 16 — `ACHIEVEMENT_POINTS_EXCEED`, 0 — `VALIDATION`); teacher без назначения на группу даты события — `NOT_FOUND`, admin проходит; снимок содержит `maxPoints`, `eventOn`; журнал — `points`, `usualPoints`, `maxPoints`; прочие правила не изменились
       Paths: H [§6.4] · N [§7: границы, пустой максимум, повтор даты] · S [перевод ученика; чужая группа]
-- [ ] P30-T4 · T3 · Contract: [group points §4–§7](../contracts/achievement_group_points_contract.md) · AZ-52, AZ-65
+- [x] P30-T4 · T3 · Contract: [group points §4–§7](../contracts/achievement_group_points_contract.md) · AZ-52, AZ-65
       Files: `apps/web/src/data/achievements/{set-group-achievement-points,copy-group-achievement-points,group-achievement-points.server,upsert-achievement}.ts` (+ тесты), `apps/web/src/lib/messages/{ru,en}/admin.json`
       Acceptance: переопределение `EVENT` вне 1…максимум — `ACHIEVEMENT_GROUP_POINTS_INVALID`, пакет атомарен; `maxManualPoints` пишет только admin, только для `EVENT`, баллы уровня не больше него — иначе `VALIDATION` `fields.maxManualPoints`, ключ `admin.achievements.max_points_invalid` (контракт §5, §7); пустое поле — `NULL`
       Paths: H [§6.1] · N [§7] · S [teacher не меняет максимум]

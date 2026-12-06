@@ -30,6 +30,18 @@ export function canAwardManually(
   return facts.teacherCanAccessPupil ? ALLOWED : NOT_FOUND;
 }
 
+export type CanAwardEventInGradeFacts = { teacherAssignedToEventGrade: boolean };
+
+/** AZ-53 — EVENT award: teacher must teach the group the pupil was in on the event date; admin any. */
+export function canAwardEventInGrade(
+  context: PolicySessionContext,
+  facts: CanAwardEventInGradeFacts,
+): PolicyDecision {
+  if (!isActive(context) || !hasAwardRole(context)) return FORBIDDEN;
+  if (context.roles.includes(USER_ROLE.ADMIN)) return ALLOWED;
+  return facts.teacherAssignedToEventGrade ? ALLOWED : NOT_FOUND;
+}
+
 /** AZ-55, AZ-D4 — group achievement mode; teacher only assigned grade in year; admin any. */
 export function canSetGroupAchievementMode(
   context: PolicySessionContext,

@@ -9,6 +9,7 @@ import {
 } from "@sunschool/domain";
 import type { Prisma } from "@sunschool/db";
 import {
+  canAwardEventInGrade,
   canAwardManually,
   canCopyGroupAchievementPoints,
   canResolveAchievementSuggestion,
@@ -120,6 +121,24 @@ export async function assertAwardManuallyAccess(
     teacherCanAccessPupil: teacherCanAccess,
   });
 
+  if (!decision.allowed) return policyToMutation(decision);
+  return null;
+}
+
+/**
+ * AZ-53 / ADR-023 §4 п. 5 — EVENT award: a teacher must be assigned, in the pupil's year, to the group
+ * the pupil was in on the event date; admin passes. Otherwise `NOT_FOUND`.
+ */
+export async function assertAwardEventGradeAccess(
+  tx: Tx,
+  actorUserId: string,
+  gradeId: string,
+  academicYearId: string,
+): Promise<MutationErr | null> {
+  const teacherAssigned = await loadTeacherAssigned(tx, actorUserId, gradeId, academicYearId);
+  const decision = canAwardEventInGrade(await loadPolicySessionContext(tx, actorUserId), {
+    teacherAssignedToEventGrade: teacherAssigned,
+  });
   if (!decision.allowed) return policyToMutation(decision);
   return null;
 }

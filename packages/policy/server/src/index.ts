@@ -1,10 +1,12 @@
 export {
+  canAwardEventInGrade,
   canAwardManually,
   canCopyGroupAchievementPoints,
   canResolveAchievementSuggestion,
   canRevokeAward,
   canSetGroupAchievementMode,
   canSetGroupAchievementPoints,
+  type CanAwardEventInGradeFacts,
   type CanAwardManuallyFacts,
   type CanResolveAchievementSuggestionFacts,
   type CanCopyGroupAchievementPointsFacts,

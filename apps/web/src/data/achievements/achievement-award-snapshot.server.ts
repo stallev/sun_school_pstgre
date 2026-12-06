@@ -4,6 +4,10 @@ import type { Prisma } from "@sunschool/db";
 export type AchievementRuleSnapshotMeta = {
   pointsSource: "global" | "grade";
   gradeId: string;
+  /** EVENT only (ADR-023 §4 п. 2): effective cap at award time. */
+  maxPoints?: number;
+  /** EVENT only: event date, kept after revoke frees `award_key`. */
+  eventOn?: string;
 };
 
 export function buildAchievementRuleSnapshot(
@@ -21,5 +25,7 @@ export function buildAchievementRuleSnapshot(
     points: tier.points,
     pointsSource: meta.pointsSource,
     gradeId: meta.gradeId,
+    ...(meta.maxPoints === undefined ? {} : { maxPoints: meta.maxPoints }),
+    ...(meta.eventOn === undefined ? {} : { eventOn: meta.eventOn }),
   };
 }

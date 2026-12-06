@@ -18,6 +18,7 @@ import { assertCopyGroupAchievementPointsAccess } from "./achievement-mutate-acc
 import { readFeaturesAchievementsEnabled } from "./achievement-feature.server";
 import {
   applyGroupAchievementPointsItems,
+  groupPointsErrorToMutation,
   type GroupPointsAuditRow,
 } from "./set-group-achievement-points";
 
@@ -162,6 +163,8 @@ export async function copyGroupAchievementPoints(
       where: { id: { in: achievementIds } },
       select: {
         id: true,
+        ruleType: true,
+        maxManualPoints: true,
         threshold: true,
         tiers: { select: { tier: true, points: true } },
       },
@@ -195,14 +198,7 @@ export async function copyGroupAchievementPoints(
 
       return { ok: true, data: { changed: changes.length } };
     } catch (error) {
-      if (error instanceof Error && error.message === MUTATION_ERROR_CODES.VALIDATION) {
-        return {
-          ok: false,
-          code: MUTATION_ERROR_CODES.VALIDATION,
-          message: "common.errors.validation",
-        };
-      }
-      throw error;
+      return groupPointsErrorToMutation(error);
     }
   });
 }

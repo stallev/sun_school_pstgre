@@ -12,6 +12,7 @@ const writeAuditMock = vi.hoisted(() => vi.fn());
 const loadOverridesMock = vi.hoisted(() => vi.fn());
 const loadModeMock = vi.hoisted(() => vi.fn());
 const accessMock = vi.hoisted(() => vi.fn());
+const eventGradeAccessMock = vi.hoisted(() => vi.fn());
 const revalidateMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@sunschool/db", async (importOriginal) => ({
@@ -30,7 +31,10 @@ vi.mock("../school/school-enrollment-shared.server", () => ({
     startsOn: new Date("2026-09-01"),
   }),
 }));
-vi.mock("./achievement-mutate-access.server", () => ({ assertAwardManuallyAccess: accessMock }));
+vi.mock("./achievement-mutate-access.server", () => ({
+  assertAwardManuallyAccess: accessMock,
+  assertAwardEventGradeAccess: eventGradeAccessMock,
+}));
 vi.mock("./achievement-mode.server", () => ({ loadGradeAchievementMode: loadModeMock }));
 vi.mock("./achievement-feature.server", () => ({
   readFeaturesAchievementsEnabled: vi.fn().mockResolvedValue(true),
@@ -56,6 +60,7 @@ const eventAchievement = {
   metric: null,
   threshold: null,
   isActive: true,
+  maxManualPoints: 15 as number | null,
   tiers: [{ tier: 1, length: 1, points: 6 }],
 };
 
@@ -104,6 +109,7 @@ beforeEach(() => {
   writeAuditMock.mockReset();
   revalidateMock.mockReset();
   accessMock.mockReset().mockResolvedValue(null);
+  eventGradeAccessMock.mockReset().mockResolvedValue(null);
   loadModeMock.mockReset().mockResolvedValue({ achievementsEnabled: true });
   loadOverridesMock.mockReset().mockResolvedValue(new Map());
 });
@@ -154,10 +160,62 @@ describe("awardManually EVENT branch", () => {
 
   it("rejects points above the group ceiling on the event date", async () => {
     loadOverridesMock.mockResolvedValue(new Map([[`${achievementId}:1`, 4]]));
-    const { db, created } = buildDb();
+    const { db, tx, created } = buildDb();
+    tx.achievement.findUnique.mockResolvedValue({ ...eventAchievement, maxManualPoints: null });
     const result = await awardManually(db as never, actorUserId, input({ points: 5 }));
     expect(result).toMatchObject({ ok: false, code: MUTATION_ERROR_CODES.ACHIEVEMENT_POINTS_EXCEED });
     expect(loadOverridesMock).toHaveBeenCalledWith(expect.anything(), "g-then", yearId);
+    expect(created).toHaveLength(0);
+  });
+
+  it("accepts the maximum (15) and rejects one above it (16) with the points code", async () => {
+    const ok = buildDb();
+    const atMax = await awardManually(ok.db as never, actorUserId, input({ points: 15 }));
+    expect(atMax.ok).toBe(true);
+    const snapshot = (ok.created[0] as { data: { ruleSnapshot: Record<string, unknown> } }).data.ruleSnapshot;
+    expect(snapshot).toMatchObject({ maxPoints: 15, eventOn: "2026-10-04" });
+    expect(writeAuditMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        newValue: expect.objectContaining({ points: 15, usualPoints: 6, maxPoints: 15 }),
+      }),
+    );
+
+    const over = buildDb();
+    const result = await awardManually(over.db as never, actorUserId, input({ points: 16 }));
+    expect(result).toMatchObject({ ok: false, code: MUTATION_ERROR_CODES.ACHIEVEMENT_POINTS_EXCEED });
+    expect(over.created).toHaveLength(0);
+  });
+
+  it("rejects 0 points for an event with VALIDATION and points_required", async () => {
+    const { db, created } = buildDb();
+    const result = await awardManually(db as never, actorUserId, input({ points: 0 }));
+    expect(result).toMatchObject({
+      ok: false,
+      code: MUTATION_ERROR_CODES.VALIDATION,
+      fields: { points: "teacher.achievements.points_required" },
+    });
+    expect(created).toHaveLength(0);
+  });
+
+  it("uses the usual points as the cap when the maximum is empty", async () => {
+    const { db, tx, created } = buildDb();
+    tx.achievement.findUnique.mockResolvedValue({ ...eventAchievement, maxManualPoints: null });
+    const result = await awardManually(db as never, actorUserId, input({ points: 7 }));
+    expect(result).toMatchObject({ ok: false, code: MUTATION_ERROR_CODES.ACHIEVEMENT_POINTS_EXCEED });
+    expect(created).toHaveLength(0);
+  });
+
+  it("returns NOT_FOUND when the teacher does not teach the group on the event date", async () => {
+    eventGradeAccessMock.mockResolvedValue({
+      ok: false,
+      code: MUTATION_ERROR_CODES.NOT_FOUND,
+      message: "common.errors.not_found",
+    });
+    const { db, created } = buildDb();
+    const result = await awardManually(db as never, actorUserId, input());
+    expect(result).toMatchObject({ ok: false, code: MUTATION_ERROR_CODES.NOT_FOUND });
+    expect(eventGradeAccessMock).toHaveBeenCalledWith(expect.anything(), actorUserId, "g-then", yearId);
     expect(created).toHaveLength(0);
   });
 

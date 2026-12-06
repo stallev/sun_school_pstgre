@@ -65,6 +65,8 @@
     "toast_toggled": "Status updated",
     "flag_off": "Achievements and penalties are disabled in school settings",
     "kind_locked": "Rule kind cannot change after the first award or penalty",
+    "max_points_invalid": "Maximum must be a whole number from 1, only for an event, and not below the level points",
+    "group_points_event_range": "For an event, enter points from 1 up to the maximum",
     "practice_cannot_enable": "Voice practice will be enabled in a later wave",
     "rule_type_series": "Streak",
     "rule_type_accumulation": "Accumulation",

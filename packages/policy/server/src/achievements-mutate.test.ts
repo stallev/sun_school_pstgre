@@ -7,6 +7,7 @@ import {
   type UserRole,
 } from "@sunschool/domain";
 import {
+  canAwardEventInGrade,
   canAwardManually,
   canCopyGroupAchievementPoints,
   canResolveAchievementSuggestion,
@@ -252,6 +253,34 @@ describe("canResolveAchievementSuggestion (AZ-66)", () => {
     expect(canResolveAchievementSuggestion(ctx([]), suggestionFacts())).toEqual(FORBIDDEN);
     expect(
       canResolveAchievementSuggestion(ctx([USER_ROLE.ADMIN], ACCOUNT_STATUS.DISABLED), suggestionFacts()),
+    ).toEqual(FORBIDDEN);
+  });
+});
+
+describe("canAwardEventInGrade (AZ-53)", () => {
+  it("allows admin without an assignment", () => {
+    expect(canAwardEventInGrade(ctx([USER_ROLE.ADMIN]), { teacherAssignedToEventGrade: false })).toEqual({
+      allowed: true,
+    });
+  });
+
+  it("allows an assigned teacher", () => {
+    expect(canAwardEventInGrade(ctx([USER_ROLE.TEACHER]), { teacherAssignedToEventGrade: true })).toEqual({
+      allowed: true,
+    });
+  });
+
+  it("masks a group the teacher does not teach as NOT_FOUND", () => {
+    expect(canAwardEventInGrade(ctx([USER_ROLE.TEACHER]), { teacherAssignedToEventGrade: false })).toEqual(
+      NOT_FOUND,
+    );
+  });
+
+  it("forbids a disabled account", () => {
+    expect(
+      canAwardEventInGrade(ctx([USER_ROLE.ADMIN], ACCOUNT_STATUS.DISABLED), {
+        teacherAssignedToEventGrade: true,
+      }),
     ).toEqual(FORBIDDEN);
   });
 });
