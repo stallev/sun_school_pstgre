@@ -77,7 +77,7 @@
 
 ### P30-CU5 — docs(docs): record P30 implementation status · Review: diff-only · Commit: auto
 
-- [ ] P30-T9 · T0
+- [x] P30-T9 · T0
       Files: `AGENTS.md`, `docs/implementation/mvp/README.md`, `docs/prds/architecture_master_index.md`, `P30_phase_description.md`, расхождения документов с кодом CU1–CU4
       Acceptance: статус фазы отражает факт; ссылки открываются
       Paths: n/a — docs-only
