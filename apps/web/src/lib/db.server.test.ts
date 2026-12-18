@@ -42,12 +42,13 @@ describe("isRetryablePrismaConnectionError", () => {
 
 describe("getPrisma", () => {
   const timeoutError = new Error("timeout exceeded when trying to connect");
-  const fakeClient = { kind: "prisma" };
+  const fakeClient = { $disconnect: vi.fn().mockResolvedValue(undefined) };
 
   beforeEach(() => {
     vi.resetModules();
     createPrismaClient.mockReset();
     assertDbEnvironment.mockReset();
+    fakeClient.$disconnect.mockClear();
     createPrismaClient.mockReturnValue(fakeClient);
   });
 
@@ -55,15 +56,9 @@ describe("getPrisma", () => {
     vi.resetModules();
   });
 
-  it("parallel getPrisma calls share one client pool and one retry", async () => {
-    let assertCalls = 0;
-    assertDbEnvironment.mockImplementation(() => {
-      assertCalls += 1;
-      if (assertCalls === 1) {
-        return Promise.reject(timeoutError);
-      }
-      return Promise.resolve(undefined);
-    });
+  it("parallel getPrisma calls share initialization and one retry", async () => {
+    createPrismaClient.mockReturnValueOnce({ $disconnect: vi.fn().mockResolvedValue(undefined) });
+    assertDbEnvironment.mockRejectedValueOnce(timeoutError).mockResolvedValueOnce(undefined);
 
     const { getPrisma } = await import("./db.server");
     const results = await Promise.all([getPrisma(), getPrisma(), getPrisma()]);
@@ -72,13 +67,26 @@ describe("getPrisma", () => {
     expect(assertDbEnvironment).toHaveBeenCalledTimes(2);
   });
 
-  it("throws without a second retry after the process retry is consumed", async () => {
-    assertDbEnvironment.mockRejectedValue(timeoutError);
+  it("recovers on the next request after both connection attempts fail", async () => {
+    const firstClient = { $disconnect: vi.fn().mockResolvedValue(undefined) };
+    const secondClient = { $disconnect: vi.fn().mockResolvedValue(undefined) };
+    createPrismaClient.mockReturnValueOnce(firstClient).mockReturnValueOnce(secondClient);
+    assertDbEnvironment
+      .mockRejectedValueOnce(timeoutError)
+      .mockRejectedValueOnce(timeoutError)
+      .mockResolvedValueOnce(undefined);
 
     const { getPrisma } = await import("./db.server");
     await expect(getPrisma()).rejects.toThrow(timeoutError.message);
-    await expect(getPrisma()).rejects.toThrow(timeoutError.message);
     expect(createPrismaClient).toHaveBeenCalledTimes(2);
     expect(assertDbEnvironment).toHaveBeenCalledTimes(2);
+
+    await expect(getPrisma()).resolves.toBe(fakeClient);
+    await expect(getPrisma()).resolves.toBe(fakeClient);
+    expect(createPrismaClient).toHaveBeenCalledTimes(3);
+    expect(assertDbEnvironment).toHaveBeenCalledTimes(3);
+    expect(firstClient.$disconnect).toHaveBeenCalledOnce();
+    expect(secondClient.$disconnect).toHaveBeenCalledOnce();
+    expect(fakeClient.$disconnect).not.toHaveBeenCalled();
   });
 });
