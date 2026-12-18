@@ -13,7 +13,14 @@
     "db:validate": "prisma validate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
-    "db:migrate:status": "prisma migrate status"
+    "db:migrate:status": "prisma migrate status",
+    "seed:reference": "tsx src/seed/reference/run.ts",
+    "seed:admin": "tsx src/seed/admin/run.ts",
+    "seed:teacher": "tsx src/seed/teacher/run.ts",
+    "seed:dev": "tsx src/seed/dev/run.ts",
+    "delete:year": "tsx src/scripts/delete-academic-year.ts",
+    "seed:bible": "tsx src/seed/bible/run.ts",
+    "seed:bible:niv": "tsx src/seed/bible/run-niv.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.0",
@@ -25,6 +32,7 @@
     "@types/node": "24.19.2",
     "dotenv": "18.0.7",
     "prisma": "7.10.0",
+    "tsx": "4.23.15",
     "typescript": "6.0.3"
   }
 }

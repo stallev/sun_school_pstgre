@@ -2,12 +2,12 @@
 
 **Тип:** ADR
 **Статус:** ACCEPTED
-**Версия:** 1.0
+**Версия:** 1.2
 **Дата:** 2026-10-10
 **Волна:** W1-F2
 **Зависит от:** [`adr_001_stack_and_runtime.md`](./adr_001_stack_and_runtime.md), [`adr_002_nextjs_vercel_runtime_policy.template.md`](./adr_002_nextjs_vercel_runtime_policy.template.md)
 **Связанные документы:** [`architecture_master_index.md`](../architecture_master_index.md), [`ai_loading_patterns.md`](../../guidelines/nextjs/ai_loading_patterns.md), [`nextjs-vercel-app-router.mdc`](../../../.cursor/rules/tiers/t1-implementation/nextjs-vercel-app-router.mdc)
-**Проверено по:** next@16.4.0 — официальная документация nextjs.org через WebFetch, 2026-10-10: `proxy.ts` (Middleware переименован в Proxy с Next.js 16; экспорт `proxy` или default), `cacheComponents` (стабилен с 16.0.0; включать вместе с `partialPrefetching`; требует Node.js runtime). Context7 в сессии недоступен; остальные пункты (§4–§5.2) перенесены из шаблона и подлежат сверке при P5.
+**Проверено по:** next@16.4.4 (`npm view next version`, 2026-11-02; патч 16.4.3 — [vercel/next.js#100277](https://github.com/vercel/next.js/pull/100277), фикс extensionless URL Google Fonts). API сверены по next@16.4.0, nextjs.org через WebFetch, 2026-10-10: `proxy.ts` (Middleware переименован в Proxy с Next.js 16; экспорт `proxy` или default), `cacheComponents` (стабилен с 16.0.0; включать вместе с `partialPrefetching`; требует Node.js runtime). `experimental.agentUpgrade` в 16.4.2 не было — опция не ставится. Context7 `/websites/nextjs` (agent upgrade), 2026-10-23.
 **Owner:** Architecture + Runtime
 
 **Methodology:** [`docs/meta/ai_first_project_methodology.md`](../../meta/ai_first_project_methodology.md)
@@ -30,7 +30,7 @@ Agents must not treat Next.js 15 `middleware.ts` as the canonical interception f
 
 | Policy | Value |
 |--------|-------|
-| **Next.js version** | **16.4, exact patch pin** — boilerplate baseline **`16.4`** (minor). In `apps/web` `package.json`: `"next": "16.4.<patch>"` (no caret). Align `@next/third-parties` and `eslint-config-next` to the **same** patch. At **P5 scaffold:** `npm view next version` + Context7 `/vercel/next.js`; if latest is still 16.4.x, pin **that** exact patch. Bump 16.4 security/patch pins in the **same task**. **16.5+** requires an ADR amend. This row is the amend that moves the boilerplate off 16.4. |
+| **Next.js version** | **16.4, exact patch pin** — current pin **`16.5.0`** (security advisory fixed only in 16.5.0; no 16.4.x patch exists — amended 2026-12-06) (`next`, `@next/env`, `eslint-config-next`). In `apps/web` `package.json`: `"next": "16.4.<patch>"` (no caret). Align `@next/third-parties` and `eslint-config-next` to the **same** patch. Bump 16.4 security/patch pins in the **same task**. **16.6+** requires an ADR amend. |
 | **React** | 19.x (peer of Next 16.4) |
 | **Hosting** | Vercel |
 | **Bundler** | Turbopack default (`next dev`, `next build`) |
@@ -168,3 +168,5 @@ Detail: [`docs/guidelines/nextjs/ai_loading_patterns.md`](../../guidelines/nextj
 | Date | Change |
 |------|--------|
 | 2026-10-10 | v1.0 — ACCEPTED (W1-F2), создан из шаблона |
+| 2026-10-23 | v1.1 — security-пин `next@16.4.2` (фиксы 16.4.1: RCE в `use cache` / Image Optimization, DoS Server Actions). `experimental.agentUpgrade` в 16.4.2 нет |
+| 2026-11-02 | v1.2 — пин `next@16.4.4`. Сборка Vercel на 16.4.2 падает: Google Fonts отдаёт `/l/font?kit=…&skey=…` без расширения, Turbopack рвёт query по `&` (`next/font/google queries have exactly one entry`, [#99114](https://github.com/vercel/next.js/issues/99114)). Фикс — 16.4.3 ([#100277](https://github.com/vercel/next.js/pull/100277)); 16.4.4 — текущий патч 16.4 |

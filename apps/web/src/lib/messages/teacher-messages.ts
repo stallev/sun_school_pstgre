@@ -1,0 +1,33 @@
+/** Serializable teacher-route copy passed to client roster UI. */
+export type TeacherRosterMessages = {
+  selectAll: string;
+  selectPupil: string;
+  removeSelected: string;
+  enrolledSince: string;
+  consentYes: string;
+  consentNo: string;
+  consentNoLegacy: string;
+  addPupilLabel: string;
+  addPupilPlaceholder: string;
+  addPupilSubmit: string;
+  unenrollHint: string;
+  toastEnrolled: string;
+  toastUnenrolled: string;
+  emptyTitle: string;
+  emptyDescription: string;
+  unassignedTitle: string;
+  unassignedDescription: string;
+  noYearTitle: string;
+  noYearDescription: string;
+  yearClosedTitle: string;
+  yearClosedDescription: string;
+  pageTitle: string;
+  pageSubtitle: string;
+  birthDateButton: string;
+  birthDateDialogTitle: string;
+  birthDateDialogDescription: string;
+  birthDateLabel: string;
+  birthDateSubmit: string;
+  birthDateSaving: string;
+  birthDateToastSaved: string;
+};

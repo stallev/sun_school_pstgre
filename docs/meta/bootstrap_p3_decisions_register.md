@@ -46,7 +46,7 @@ Gate G3 (к P5): `database_schema_v1.md` canonical, контракты W8 и spe
 | 11 | Явное завершение проверки урока; два урока в день; удаление урока без проверок teacher'ом | 2026-10-11 | [`homework_check_contract.md`](../implementation/mvp/contracts/homework_check_contract.md) |
 | 12 | Первый admin проходит экран согласия; год не переоткрывается; деактивация группы с зачислениями — с подтверждением; teacher выдаёт кирпичики и в закрытом году; слово подтверждения удаления по языку | 2026-10-11 | контракты W8-03, W8-04, W8-06, W8-08 |
 | 13 | Одобрение `TEACHER` без групп — с предупреждением `NO_GROUPS` | 2026-10-11 | [`access_requests_and_roles_contract.md`](../implementation/mvp/contracts/access_requests_and_roles_contract.md) §5.4 |
-| 14 | Метрика рейтинга — сумма баллов за год; сдвиг оценок за стихи (поле i урока N → стих i урока N−1) | 2026-10-11 | спец. 12.2 п. 5, 15 |
+| 14 | Метрика рейтинга — сумма баллов за год; импорт оценок за стихи: поле i урока N → стих i урока N−1. **С 2026-11-03** оценка за стих хранится в записи урока, где стих задан (БП-2): при импорте значение попадает в запись урока N−1 | 2026-10-11, уточнено 2026-11-03 | спец. 12.2 п. 5, 15, 22 |
 | 15 | Переходный период согласий перенесённых детей: `LEGACY_PENDING`, 60 дней | 2026-10-11 | [ADR-011](../prds/07_governance/adr_011_transitional_child_consent.md) |
 | 16 | **Перенос данных из действующего приложения реализует владелец** вне проекта | 2026-10-11 | [`P07_phase_description.md`](../implementation/mvp/phases_tasks_descriptions/P07_phase_description.md), [`migration_runbook.md`](../prds/06_operations/migration_runbook.md) §11 |
 
@@ -70,14 +70,16 @@ Gate G3 (к P5): `database_schema_v1.md` canonical, контракты W8 и spe
 
 ## 5. Блокеры prod (ждут владельца или юриста)
 
+Чек-лист подписей: [`pre_production_checklist.md`](../prds/06_operations/pre_production_checklist.md) §2–§3 (P07-CU8). Техническая сверка сроков и текст `/privacy` v1 закрыта в CU8; cut-over — после ☐ владельца/юриста.
+
 | # | Что | Блокирует | Источник |
 |---|-----|-----------|----------|
-| 1 | Лицензия Biblica на NIV (или переход на BSB) | загрузка NIV в prod | ADR-009 §3.2 |
-| 2 | Юридическая проверка срока удаления 15 дней | prod | deletion contract Q-01 |
-| 3 | Юридическая проверка основания обработки данных перенесённых детей в переходный период; подтверждение срока 60 дней | prod | ADR-011 Q-01, Q-02 |
-| 4 | Окно восстановления Neon и его текст в согласии | prod, `/privacy` | runbook §9 |
-| 5 | Prod-домен; приложения Google и Telegram prod | P07 | vercel_deploy_guide Q-04 |
-| 6 | Финальный текст согласия `/privacy` v1 | P07 | access_and_registration_spec |
+| 1 | Лицензия Biblica на NIV (или переход на BSB) — подпись L-4 | загрузка NIV в prod | ADR-009 §3.2, checklist L-4 |
+| 2 | Юридическая подпись срока удаления 15 дней — L-1 | prod cut-over | checklist L-1 |
+| 3 | Юридическая подпись переходного периода 60 дней — L-2 | prod cut-over | ADR-011, checklist L-2 |
+| 4 | Подпись окна Neon 1 сутки — L-3 | prod cut-over | checklist L-3, `/privacy` |
+| 5 | Prod-домен; Telegram-бот prod (Google не используется — решение 2026-10-16) | P07 | vercel_deploy_guide Q-04 |
+| 6 | Подпись текста `/privacy` v1 — L-5 | prod cut-over | checklist L-5 |
 
 ## 6. Работы bootstrap P4–P6 (вытекают из аудита W14)
 

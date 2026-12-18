@@ -38,7 +38,7 @@ enum AccountStatus {
 }
 
 enum LoginProvider {
-  GOOGLE
+  CREDENTIALS
   TELEGRAM
 
   @@map("login_provider_enum")
@@ -167,6 +167,14 @@ enum AwardSource {
   @@map("award_source_enum")
 }
 
+enum AchievementSuggestionStatus {
+  SUGGESTED
+  CONFIRMED
+  DISMISSED
+
+  @@map("achievement_suggestion_status_enum")
+}
+
 enum PenaltyStatus {
   ACTIVE
   CANCELLED
@@ -181,6 +189,15 @@ enum RecitationStatus {
   FAILED
 
   @@map("recitation_status_enum")
+}
+
+enum AnalyticsSnapshotReason {
+  CLOSE
+  CORRECTION
+  ERASURE
+  BACKFILL
+
+  @@map("analytics_snapshot_reason_enum")
 }
 
 // ---------------------------------------------------------------- 5.1 organization, users, access
@@ -237,6 +254,7 @@ model AppUser {
   familyAdults       FamilyAdult[]
   weeklyDigests      WeeklyDigest[]
   achievementAwards  AchievementAward[]     @relation("AwardAwardedBy")
+  suggestionsResolved AchievementSuggestion[]   @relation("SuggestionResolvedBy")
   penaltiesIssued    Penalty[]              @relation("PenaltyIssuedBy")
   recitationsRecorded RecitationAttempt[]
   voicePhotoGiven    VoicePhotoConsent[]
@@ -252,11 +270,14 @@ model LoginIdentity {
   provider          LoginProvider
   providerAccountId String        @map("provider_account_id")
   email             String?
-  username          String?
+  passwordHash      String?       @map("password_hash")
+  failedAttempts    Int           @default(0) @map("failed_attempts")
+  lockedUntil       DateTime?     @map("locked_until") @db.Timestamptz(6)
   createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
 
   user AppUser @relation(fields: [userId], references: [id])
 
+  // CHECK (provider = CREDENTIALS) = (password_hash IS NOT NULL) — in migration SQL
   @@unique([provider, providerAccountId])
   @@index([userId])
   @@map("login_identity")
@@ -331,6 +352,9 @@ model AcademicYear {
   lessons       Lesson[]
   bricks        BrickLedger[]
   awards        AchievementAward[]
+  achievementSuggestions AchievementSuggestion[]
+  groupYearSnapshots AnalyticsGroupYearSnapshot[]
+  pupilYearSnapshots AnalyticsPupilYearSnapshot[]
 
   // partial unique "one ACTIVE year per organization" (R-1) — in migration SQL
   @@index([organizationId, status])
@@ -356,6 +380,8 @@ model Grade {
   enrollments Enrollment[]
   lessons     Lesson[]
   events      GradeEvent[]
+  achievementSuggestions AchievementSuggestion[]
+  groupYearSnapshots AnalyticsGroupYearSnapshot[]
 
   @@index([organizationId])
   @@map("grade")
@@ -381,6 +407,7 @@ model GradeSettings {
   academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
 
   achievementPeriods GradeAchievementPeriod[]
+  achievementPoints  GradeAchievementPoints[]
 
   @@unique([gradeId, academicYearId])
   @@map("grade_settings")
@@ -426,9 +453,11 @@ model Pupil {
   bricks         BrickLedger[]
   deletions      DeletionRequest[]
   awards         AchievementAward[]
+  achievementSuggestions AchievementSuggestion[]
   penalties      Penalty[]
   recitations    RecitationAttempt[]
   voicePhoto     VoicePhotoConsent[]
+  yearSnapshots  AnalyticsPupilYearSnapshot[]
 
   @@index([organizationId])
   @@map("pupil")
@@ -708,6 +737,55 @@ model BrickLedger {
   @@map("brick_ledger")
 }
 
+// ---------------------------------------------------------------- 5.7 analytics year snapshots (append-only; R-10, R-11)
+
+model AnalyticsGroupYearSnapshot {
+  gradeId            String                  @map("grade_id") @db.Uuid
+  academicYearId     String                  @map("academic_year_id") @db.Uuid
+  version            Int
+  kids               Int
+  lessons            Int
+  attendance         Decimal?                @db.Decimal(6, 5)
+  verses             Decimal?                @db.Decimal(4, 2)
+  test               Decimal?                @db.Decimal(5, 1)
+  notebook           Decimal?                @db.Decimal(5, 1)
+  methodologyVersion String                  @map("methodology_version")
+  reason             AnalyticsSnapshotReason
+  createdAt          DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  grade        Grade        @relation(fields: [gradeId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+
+  // CHECK: version >= 1; kids, lessons >= 0; metric ranges — in migration SQL
+  @@id([gradeId, academicYearId, version])
+  @@index([academicYearId])
+  @@map("analytics_group_year_snapshot")
+}
+
+model AnalyticsPupilYearSnapshot {
+  pupilId            String                  @map("pupil_id") @db.Uuid
+  academicYearId     String                  @map("academic_year_id") @db.Uuid
+  version            Int
+  gradeIds           String[]                @map("grade_ids") @db.Uuid
+  lessons            Int
+  attendance         Decimal?                @db.Decimal(6, 5)
+  verses             Decimal?                @db.Decimal(4, 2)
+  test               Decimal?                @db.Decimal(5, 1)
+  notebook           Decimal?                @db.Decimal(5, 1)
+  bricksEarned       Int                     @map("bricks_earned")
+  methodologyVersion String                  @map("methodology_version")
+  reason             AnalyticsSnapshotReason
+  createdAt          DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  pupil        Pupil        @relation(fields: [pupilId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+
+  // CHECK: version >= 1; lessons, bricks_earned >= 0; grade_ids length >= 1; metric ranges — in migration SQL
+  @@id([pupilId, academicYearId, version])
+  @@index([academicYearId])
+  @@map("analytics_pupil_year_snapshot")
+}
+
 // ---------------------------------------------------------------- 5.6 calendar, audit, deletion, settings
 
 model GradeEvent {
@@ -806,13 +884,18 @@ model Achievement {
   metric      String?
   threshold   Int?
   isActive    Boolean         @default(true) @map("is_active")
+  requiresConfirmation Boolean    @default(false) @map("requires_confirmation")
+  /// EVENT only: upper bound of teacher-chosen points; CHECK > 0 lives in the migration SQL (ADR-023).
+  maxManualPoints Int?            @map("max_manual_points")
   createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  tiers     AchievementTier[]
-  awards    AchievementAward[]
-  evidence  AchievementEvidence[]
-  penalties Penalty[]
+  tiers                AchievementTier[]
+  awards               AchievementAward[]
+  suggestions          AchievementSuggestion[]
+  evidence             AchievementEvidence[]
+  penalties            Penalty[]
+  gradeAchievementPoints GradeAchievementPoints[]
 
   @@map("achievement")
 }
@@ -854,10 +937,41 @@ model AchievementAward {
   academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
   awardedBy    AppUser?     @relation("AwardAwardedBy", fields: [awardedById], references: [id])
 
-  evidence AchievementEvidence[]
+  evidence   AchievementEvidence[]
+  suggestion AchievementSuggestion?
 
   @@index([pupilId, academicYearId])
   @@map("achievement_award")
+}
+
+model AchievementSuggestion {
+  id               String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pupilId          String                          @map("pupil_id") @db.Uuid
+  achievementId    String                          @map("achievement_id") @db.Uuid
+  tier             Int
+  academicYearId   String                          @map("academic_year_id") @db.Uuid
+  gradeId          String                          @map("grade_id") @db.Uuid
+  awardKey         String                          @unique @map("award_key")
+  evidenceCheckIds String[]                        @map("evidence_check_ids") @db.Uuid
+  status           AchievementSuggestionStatus     @default(SUGGESTED)
+  suggestedAt      DateTime                        @default(now()) @map("suggested_at") @db.Timestamptz(6)
+  deferredAt       DateTime?                       @map("deferred_at") @db.Timestamptz(6)
+  resolvedById     String?                         @map("resolved_by") @db.Uuid
+  resolvedAt       DateTime?                       @map("resolved_at") @db.Timestamptz(6)
+  awardId          String?                         @unique @map("award_id") @db.Uuid
+  createdAt        DateTime                        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  pupil        Pupil             @relation(fields: [pupilId], references: [id])
+  achievement  Achievement       @relation(fields: [achievementId], references: [id])
+  academicYear AcademicYear      @relation(fields: [academicYearId], references: [id])
+  grade        Grade             @relation(fields: [gradeId], references: [id])
+  resolvedBy   AppUser?          @relation("SuggestionResolvedBy", fields: [resolvedById], references: [id], onDelete: Restrict)
+  award        AchievementAward? @relation(fields: [awardId], references: [id], onDelete: Restrict)
+
+  // CHECK constraints (tier, status ⇔ award_id / resolved_*, cardinality) — in migration SQL
+  @@index([gradeId, academicYearId, status])
+  @@index([pupilId, academicYearId, status])
+  @@map("achievement_suggestion")
 }
 
 model AchievementEvidence {
@@ -913,6 +1027,22 @@ model GradeAchievementPeriod {
   @@map("grade_achievement_period")
 }
 
+model GradeAchievementPoints {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  gradeSettingsId String   @map("grade_settings_id") @db.Uuid
+  achievementId   String   @map("achievement_id") @db.Uuid
+  tier            Int
+  points          Int
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  gradeSettings GradeSettings @relation(fields: [gradeSettingsId], references: [id])
+  achievement   Achievement   @relation(fields: [achievementId], references: [id])
+
+  @@unique([gradeSettingsId, achievementId, tier])
+  @@map("grade_achievement_points")
+}
+
 model Family {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String   @map("organization_id") @db.Uuid
@@ -962,6 +1092,7 @@ model WeeklyDigest {
 
   user AppUser @relation(fields: [userId], references: [id])
 
+  @@unique([userId, periodStart], map: "weekly_digest_user_id_period_start_key")
   @@map("weekly_digest")
 }
 

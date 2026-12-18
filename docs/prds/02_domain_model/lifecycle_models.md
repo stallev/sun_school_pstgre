@@ -75,7 +75,7 @@ stateDiagram-v2
 
 | Из → в | Use-case | Актор | Предусловия | Последствия |
 |--------|----------|-------|-------------|-------------|
-| `∅ → REGISTRATION` | `firstLogin` | `USER` | вход через Google или Telegram; провайдер подтвердил личность | создан `app_user`, `login_identity` |
+| `∅ → REGISTRATION` | `firstLogin` | `USER` | вход через Telegram; провайдер подтвердил личность (первый admin создаётся командой `db:seed:admin`, не входом) | создан `app_user`, `login_identity` |
 | `REGISTRATION → REQUEST_PENDING` | `submitRegistration` | `USER` | ФИО валидно (РГ-3), отмечено согласие на ПД (РГ-2) | созданы `privacy_consent`, `access_request` (`PENDING`) |
 | `REQUEST_PENDING → ACTIVE` | `approveRequest` | `ADMIN` | выбрана ≥ 1 роль из `ADMIN`, `TEACHER`; для `TEACHER` группы года желательны (без них — предупреждение `NO_GROUPS`, решено 2026-10-11) | записаны `user_role`, `teacher_assignment` (если выбраны); заявка `APPROVED` |
 | `REQUEST_PENDING → REJECTED` | `rejectRequest` | `ADMIN` | причина обязательна | заявка `REJECTED` |
@@ -121,7 +121,7 @@ stateDiagram-v2
 |--------|----------|-------|-------------|-------------|
 | `∅ → DRAFT` | `createYear` | `ADMIN` | даты не пересекаются с другим годом | настройки оценивания и назначения копируются из прошлого года (admin правит) |
 | `DRAFT → ACTIVE` | `activateYear` | `ADMIN` | нет другого `ACTIVE` (R-1) | уроки можно создавать |
-| `ACTIVE → CLOSED` | `closeYear` | `ADMIN` | — | зачисления и назначения получают дату окончания; данные года — только чтение для `TEACHER`; admin правит с причиной и записью в журнале; выдача кирпичиков за год остаётся доступной (БП-6) |
+| `ACTIVE → CLOSED` | `closeYear` | `ADMIN` | — | зачисления и назначения получают дату окончания; данные года — только чтение для `TEACHER`; admin правит с причиной и записью в журнале; выдача кирпичиков за год остаётся доступной (БП-6); **в той же транзакции создаются снимки итогов года** — группы и ученика, версия 1 (INV-26, [`analytics_year_snapshots_contract`](../../implementation/mvp/contracts/analytics_year_snapshots_contract.md) §6.1); ошибка расчёта откатывает закрытие |
 
 **Invalid:** `CLOSED → ACTIVE` (год не переоткрывается — Q-01); два `ACTIVE`; создание урока вне `ACTIVE`.  
 **Races:** два admin активируют разные годы одновременно — partial unique index отклоняет второго.
@@ -166,13 +166,13 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
   [*] --> HELD: createLesson
-  HELD --> CHECK_COMPLETED: completeCheck
+  HELD --> CHECK_COMPLETED: completeLessonCheck
 ```
 
 | Из → в | Use-case | Актор | Предусловия | Последствия |
 |--------|----------|-------|-------------|-------------|
 | `∅ → HELD` | `createLesson` | `TEACHER` (своя группа), `ADMIN` | год `ACTIVE`, дата в границах; ведущий назначен на группу (УЧ-1); обзорный — без стихов и теста; стихов ≤ лимита группы | создан урок, порядковый номер в году |
-| `HELD → CHECK_COMPLETED` | `completeCheck` | `TEACHER` (своя группа), `ADMIN` | отметка учителя: посещаемость и ДЗ внесены | урок считается проверенным (БП-1); запускает пересчёты в post-MVP |
+| `HELD → CHECK_COMPLETED` | `completeLessonCheck` | `TEACHER` (своя группа), `ADMIN` | отметка учителя: посещаемость и ДЗ внесены | урок считается проверенным (БП-1); запускает пересчёты в post-MVP |
 | — | `changeLeadTeacher` | `TEACHER`, `ADMIN` | новый ведущий назначен на группу | запись в журнале (УЧ-4) |
 | — | `deleteLesson` | `TEACHER` (без проверок), `ADMIN` (с записью в журнале) | у урока нет проверок — иначе только `ADMIN` | урок удалён |
 
@@ -202,7 +202,7 @@ stateDiagram-v2
 |---------|----------|-------|-------------|-------------|
 | `∅ → Partial`, `Partial → Partial` | `savePartialCheck` | `TEACHER` (своя группа), `ADMIN` | год `ACTIVE` | оценки сохранены с датой и автором выставления |
 | `Partial → Checked` | `saveChecked` | `TEACHER` (своя группа), `ADMIN` | отмечено присутствие | `homework_checked = true`; рассчитаны и **заморожены** `points_total` и `scoring_snapshot` (БП-5 вариант А) |
-| `Checked → Checked` | `correctCheck` | `TEACHER` (своя группа, год `ACTIVE`), `ADMIN` (любой год; в `CLOSED` — с причиной) | запись существует или создаётся для ученика, добавленного позже | эта запись пересчитывается по **текущим** весам; новый снимок; запись в журнале; «сдано позже» вычисляется по дате выставления **в поясе школы** ([ADR-004](../07_governance/adr_004_timezone_scheduling_model.md)) |
+| `Checked → Checked` | `correctCheck` | `TEACHER` (своя группа, год `ACTIVE`), `ADMIN` (любой год; в `CLOSED` — с причиной) | запись существует или создаётся для ученика, добавленного позже | эта запись пересчитывается по **текущим** весам; новый снимок; запись в журнале; «сдано позже» вычисляется по дате выставления **в поясе школы** ([ADR-004](../07_governance/adr_004_timezone_scheduling_model.md)); правка в `CLOSED` году — в той же транзакции **новая версия снимка** группы и ученика, если итоги изменились (INV-26, контракт снимков §6.2) |
 
 **Правила значений:** «не оценивалось» = `NULL`, не 0 (БП-4); присутствие не влияет на баллы (БП-10); присутствие задним числом из-за поздней сдачи не меняется (БП-12); оценка относится к дате урока, а не к дате сдачи.  
 **Invalid:** правка записи в `CLOSED` году `TEACHER`; правка без изменения; сохранение оценок вне диапазона (стихи 0–2, тест и тетрадь 0–10).  
@@ -316,3 +316,5 @@ stateDiagram-v2
 | Date | Change |
 |------|--------|
 | 2026-10-10 | v1.0 — Canonical (W3-02) |
+| 2026-10-17 | v1.1 — §5.6: use-case `completeLessonCheck` (синхрон с контрактом P04) |
+| 2026-10-19 | §5.2 `closeYear` создаёт снимки итогов года; §5.6 `correctCheck` в `CLOSED` году версионирует снимок (P08) |

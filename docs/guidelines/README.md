@@ -18,12 +18,15 @@
 | Next.js | [`nextjs/README.md`](nextjs/README.md) — incl. [`ai_s3_file_upload_guidelines.md`](nextjs/ai_s3_file_upload_guidelines.md), lab PSI [`ai_psi_lab_testing.md`](nextjs/ai_psi_lab_testing.md) |
 | **Lab PSI (portable)** | [`psi-lab-testing.md`](psi-lab-testing.md) — deployed origin via REST `runPagespeed`; not `next-dev-loop` |
 | **Code review protocol** | [`ai_code_review_protocol.md`](ai_code_review_protocol.md) — problem → expected shape → diff; subagent prompt. WHEN/levels/budget: rule `agent-code-review-subagent.mdc`. Не Bugbot. Не заменяет T3-субагента `reviewer`. |
+| **Phase orchestration (portable)** | [`agent-phase-orchestration.md`](agent-phase-orchestration.md) — phase driver, CU session, `cu-verify` / `cu-commit` / `run-phase` contracts, permissions; deep dive: [`../general/06-agent-orchestration.md`](../general/06-agent-orchestration.md) |
+| Session-per-CU (informational) | [`agent-phase-orchestration-session-per-cu.md`](agent-phase-orchestration-session-per-cu.md) — alternative: fresh top-level session per CU, fewer tokens, more human starts; **not normative** |
 | **Маршрутизация моделей** | [`../meta/ai_agent_model_routing.md`](../meta/ai_agent_model_routing.md) — task tier T0–T3, субагенты, гигиена токенов; runtime: `model-routing.mdc` |
 | React | [`react/README.md`](react/README.md) |
 | Auth | [`auth/ai_auth_implementation_guide.md`](auth/ai_auth_implementation_guide.md) |
 | Typography | [`typography_text_guidelines.md`](typography_text_guidelines.md) |
 | Visual identity (canon) | [`../design/visual_identity_contract.md`](../design/visual_identity_contract.md) |
 | **UI component catalog (Design Lab)** | [`../implementation/mvp/specs/design_system_lab_spec.md`](../implementation/mvp/specs/design_system_lab_spec.md) — `/design-system` |
+| **Prototype ↔ component class parity** | [`../implementation/mvp/specs/prototype_class_parity_spec.md`](../implementation/mvp/specs/prototype_class_parity_spec.md) — протокол сверки для `reviewer` (P14) |
 | UX states, forms, navigation (canon) | [`../design/ui_states_contract.md`](../design/ui_states_contract.md), [`../design/forms_and_validation_ux.md`](../design/forms_and_validation_ux.md), [`../design/responsive_navigation_contract.md`](../design/responsive_navigation_contract.md) |
 | Accessibility | rule `ui-semantics-a11y` (T2, P6) + [`react/ai_semantics_a11y_guidelines.md`](react/ai_semantics_a11y_guidelines.md); профиль D8 |
 | Security (XSS/CSRF/CSP) | [`security/README.md`](security/README.md) |

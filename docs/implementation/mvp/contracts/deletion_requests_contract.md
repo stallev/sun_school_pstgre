@@ -18,16 +18,16 @@
 ## 2. Scope / Out of scope
 
 **В scope:** запросы на удаление учётной записи и данных ребёнка, план и выполнение, обезличивание, сроки.  
-**Вне scope:** электронный запрос опекуна и страница «Данные и согласия» (post-MVP); семьи, достижения, голос (post-MVP; процедура удаления дополняется при их включении).
+**Вне scope:** электронный запрос опекуна при выключенном флаге остаётся за MVP (запрос создаёт admin). При `features.parents = true` родитель создаёт и отменяет запрос сам — [`families_and_parents_contract.md`](./families_and_parents_contract.md) §6.4. Выполнение запроса в обеих режимах — admin этого контракта. Семьи и голос вне процедур, пока соответствующий флаг выключен.
 
 ## 3. Операции
 
 | Операция | Актор | Переход | AZ |
 |----------|-------|---------|----|
 | `createDeletionRequest` (учётная запись) | пользователь (кроме `DELETED`) | `∅ → NEW` | AZ-06 |
-| `createChildDeletionRequest` | `ADMIN` по обращению опекуна | `∅ → NEW` | AZ-07 |
+| `createChildDeletionRequest` | `ADMIN` по обращению опекуна; при `features.parents` — также `PARENT` своего ребёнка ([families §6.4](./families_and_parents_contract.md)) | `∅ → NEW` | AZ-07, AZ-62 |
 | `takeRequest` | `ADMIN` | `NEW → IN_PROGRESS` | AZ-07 |
-| `cancelRequest` | автор запроса | `NEW\|IN_PROGRESS → CANCELLED` | AZ-06 |
+| `cancelRequest` | автор запроса (при флаге родителей автор детского запроса может быть `PARENT`) | `NEW\|IN_PROGRESS → CANCELLED` | AZ-06, AZ-62 |
 | `rejectRequest` | `ADMIN` | `NEW\|IN_PROGRESS → REJECTED` | AZ-07 |
 | `previewDeletionPlan` | `ADMIN` | чтение плана | AZ-07 |
 | `executeDeletion` | `ADMIN` | `IN_PROGRESS → DONE` | AZ-07 |
@@ -42,7 +42,7 @@
 | `createChildDeletionRequest` | `pupilId`, `guardianNote` | ребёнок существует; `guardianNote` — кто обратился (текстом, **без** ФИО в журнале — INV-23) |
 | `rejectRequest` | `requestId`, `reason` | **обязательна**, ≤ 500; видна автору (УД-6) |
 | `cancelRequest` | `requestId` | запрос `NEW`/`IN_PROGRESS`; автор |
-| `executeDeletion` | `requestId`, `confirmWord`, `acknowledgePlan` | слово подтверждения — по ключу словаря (`admin.deletions.confirm_word`, ru: «удалить»); `acknowledgePlan = true` |
+| `executeDeletion` | `requestId`, `confirmWord`, `acknowledgePlan` | слово подтверждения — `admin.deletions.confirm_word` (ru «удалить», en «delete»); проверка `matchesDeletionConfirmWord` в `@sunschool/domain`; `acknowledgePlan = true` |
 
 `due_on` = дата создания + 15 календарных дней в поясе школы (УД-5); вычисляется сервером.
 
@@ -78,7 +78,7 @@
 
 | Данные | Действие |
 |--------|----------|
-| `login_identity` (идентификаторы Google/Telegram, email) | удалить |
+| `login_identity` (идентификаторы Telegram, email и хэш пароля администратора) | удалить |
 | `app_user.*_name`, `email` | стереть; `status = DELETED`; `deleted_ordinal = N` («Удалённый пользователь №N») |
 | `user_role`, `teacher_assignment` | удалить (предупреждение §7, если назначен на группу активного года) |
 | Авторство: уроки (`lead_teacher_id`), проверки (`checked_by`), выдачи (`issued_by`), `audit_log.actor_user_id` | **оставить**, ссылка ведёт на обезличенную запись |
@@ -94,6 +94,7 @@
 | `enrollment`, `child_data_consent` | удалить |
 | `homework_check`, `homework_verse_score`, `homework_score_event` | удалить |
 | `brick_ledger` | удалить (исключение INV-17) |
+| `analytics_pupil_year_snapshot` | удалить все версии; затем пересчитать `analytics_group_year_snapshot` затронутых «группа + год» без ребёнка и удалить прежние версии этих пар — вклад ребёнка не остаётся в агрегатах (P08, [`analytics_year_snapshots_contract.md`](./analytics_year_snapshots_contract.md) §6.3, INV-22); выполняется **до** удаления `homework_check` |
 | Post-MVP (`achievement_award`, `penalty`, `recitation_attempt`, голос, семья) | удалить / исключить при включении волн; в MVP таблицы пусты |
 | `audit_log` записи о ребёнке | оставить; `old_value`/`new_value` стереть, ссылка — «ребёнок (данные удалены)» (исключение БП-8) |
 | `deletion_request` | оставить: без ФИО ребёнка |
@@ -101,6 +102,16 @@
 ### 6.3 Последствия
 
 Групповые средние и графики пересчитываются при следующем чтении; admin видит пометку «данные изменены: удаление по запросу опекуна» на экранах аналитики периода (спец. 9.1). Ранее выгруженные отчёты не меняются.
+
+### 6.4 Категории плана (`DELETION_DATA_CATEGORY`)
+
+Строки плана (`previewDeletionPlan`, `summary`) используют коды из `packages/domain/src/deletion/constants.ts` (`DELETION_DATA_CATEGORY`, `DELETION_PLAN_ACTION`). Ключи UI — `admin.deletions.category_*`.
+
+| Код | Тип запроса | Действие по умолчанию |
+|-----|-------------|------------------------|
+| `login_identity`, `user_role`, `teacher_assignment`, `pupil`, `enrollment`, `child_data_consent`, `homework_*`, `brick_ledger`, `achievement_award`, `penalty`, `recitation_attempt` | account / child | `delete` (счётчик = число строк) |
+| `app_user`, `privacy_consent`, `access_request`, `audit_log_user_text`, `audit_log_child` | account / child | `anonymize` |
+| `deletion_request` | оба | `keep` (1) |
 
 ## 7. Предупреждения плана
 
@@ -154,7 +165,7 @@
 |------|-------|
 | Новая таблица с ПД не включена в процедуру | при добавлении таблицы с ПД — строка в §6 и схеме §9 (review) |
 | Журнал хранит ФИО текстом | INV-23, тест сериализации |
-| Срок 15 дней изменён законом | значение в `app_setting`/константе домена, не в UI; Q-02 |
+| Срок 15 дней изменён законом | `DELETION_DUE_CALENDAR_DAYS` в `@sunschool/domain`, не в UI; Q-01 |
 | Обезличивание «Удалённый пользователь №N» нарушает уникальность | `deleted_ordinal` — последовательность в организации |
 | Backup-окно не указано в согласии | чек-лист prod (P07) |
 
@@ -165,7 +176,7 @@
 | `domain` | `computeDueOn`, `buildDeletionPlan` (чистая), `canExecute` |
 | `policy-server` | `requireRole(ADMIN)`, «не свой запрос» |
 | DAL (`src/data/deletions/**`) | единая транзакция, `anonymizeUser`, `eraseChildData`, запись журнала |
-| Роль БД | отдельный механизм: `DELETE` на `brick_ledger` и `UPDATE` текстовых полей `audit_log` доступны только процедуре (функция БД / отдельная роль) — Q-03 |
+| Роль БД | `packages/db/src/deletion/*` + миграция `*_deletion_procedures`: `SECURITY DEFINER`, контекст `sunschool.deletion_privileged=1`; роль приложения без прямого `DELETE`/`UPDATE` (Q-03 ✔) |
 
 ## 13. Acceptance criteria
 
@@ -184,9 +195,9 @@
 |----|--------|--------------------------|----------|-----------|
 | Q-01 | ✔ **Решено 2026-10-11.** Юридическая проверка срока 15 дней (12.2 п. 26) | Принять 15 дней до проверки; значение в константе домена | владелец | prod |
 | Q-02 | ✔ **Решено 2026-10-11.** Слово подтверждения в английском интерфейсе | Ключ словаря: ru «удалить», en «delete» | architect | W9 |
-| Q-03 | Как технически разрешить процедуре `DELETE`/`UPDATE` журнала при роли приложения без этих прав | Функция БД `SECURITY DEFINER`, вызываемая только из процедуры | architect | P01 |
+| Q-03 | ✔ **Решено 2026-10-18 (P06-CU2).** Привилегированное `DELETE`/`UPDATE` при роли приложения без прав | Миграция `20261018120000_deletion_procedures`; `packages/db/src/deletion/*` | architect | — |
 | Q-04 | Нужна ли пометка «данные изменены» в аналитике постоянно или временно | Постоянная заметка в периоде, где были данные | владелец | `analytics_screens_spec` |
-| Q-05 | Может ли admin создавать запрос на удаление своей записи без второго admin | Да, выполняет тот же с отдельным подтверждением (УД-9) | владелец | — |
+| Q-05 | ✔ **Решено 2026-10-11 (P06-CU5).** Admin создаёт запрос на свою запись | Запрос разрешён; при ≥2 admin выполняет другой (`DELETION_SELF_EXECUTE`); единственный admin — выполняет сам с подтверждением (УД-9) | владелец | — |
 
 ## 15. Related documents
 
@@ -211,3 +222,6 @@
 | Date | Change |
 |------|--------|
 | 2026-10-11 | v1.0 — Canonical (W8-08) |
+| 2026-10-18 | v1.1 — §6.4 категории плана; Q-03/Q-05 закрыты; confirm word en; реализация БД (P06) |
+| 2026-10-19 | v1.2 — §6.2: снимки итогов года ребёнка и их вклад в групповые версии (P08) |
+| 2026-10-23 | v1.3 — при `features.parents` запрос ребёнка создаёт и отменяет родитель (P13); выполнение остаётся у admin |

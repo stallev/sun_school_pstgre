@@ -6,14 +6,16 @@
 Hosting: **Vercel** · UI: **shadcn/ui + Tailwind CSS v4** (Slate Cobalt).
 
 <!-- BEGIN:nextjs-agent-rules -->
-## Next.js 16 — read before coding
 
-This is **not** the Next.js from training data. APIs, conventions, and file structure differ from Next.js 15.
+## This is NOT the Next.js you know
 
-- Read the relevant guide in `node_modules/next/dist/docs/` before writing code
-- Heed deprecation notices
-- **Project canon:** [ADR-002](../../docs/prds/07_governance/adr_002_nextjs_vercel_runtime_policy.md) and `.cursor/rules/nextjs-vercel-app-router.mdc` — not generic Next docs alone
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
 <!-- END:nextjs-agent-rules -->
+
+**Project canon:** [ADR-002](../../docs/prds/07_governance/adr_002_nextjs_vercel_runtime_policy.md) and `.cursor/rules/nextjs-vercel-app-router.mdc` — not generic Next docs alone.
 
 ## Stack (this app)
 
@@ -22,7 +24,7 @@ This is **not** the Next.js from training data. APIs, conventions, and file stru
 | `next` | **16.4** (pinned) | No Next 15 patterns; no floating `^16` without ADR |
 | `react` / `react-dom` | 19.x | Server Components by default |
 | `tailwindcss` | v4 | Semantic tokens in `src/app/globals.css` (Slate Cobalt, no dark theme) |
-| `next-auth` | 5.0.0-beta (pinned) | Google + Telegram OIDC, JWT, no adapter |
+| `next-auth` | 5.0.0-beta (pinned) | Telegram OIDC + Credentials (admin; dev teacher via `db:seed:teacher`), JWT, no adapter |
 | `@sunschool/*` | workspace | `domain`, `db`, `policy-edge`, `policy-server` |
 
 ## Directory conventions
@@ -38,7 +40,8 @@ apps/web/src/
 ├── lib/              — auth/, messages/, cache-tags.ts, env.server.ts, UI helpers
 └── components/
     ├── atoms/        — Typography atoms (Heading, ContentText, …) — catalog: /design-system
-    ├── ui/           — Tokenized shadcn primitives (Button, Card, Link, …)
+    ├── ui/           — Tokenized shadcn (Base UI, base-vega) primitives (Button, Card, CustomLink, …)
+    ├── patterns/     — L3 composed patterns (PageHeader, EmptyState, Banner, ConfirmDialog, …)
     └── design-lab/   — Design Lab showcase only — MUST NOT import in product routes
 ```
 
@@ -83,7 +86,7 @@ Visual and interaction canon — **do not invent** ad-hoc styles:
 
 ## Cursor rules (scoped to `apps/web/**`)
 
-T0 + T1 rules are active. The `react-*`, `ui-*`, `admin-forms-layout` and `patterns-tables-dnd` rows below are **T2** — activated in bootstrap P6 (Design Lab); until then they are reference only. `s3-file-asset-uploads` is not active (module `s3_uploads` is off).
+T0 + T1 + T2 rules are active (T2 — `react-*`, `ui-*`, `admin-forms-layout`, `patterns-tables-dnd` — activated in bootstrap P6, Design Lab). `s3-file-asset-uploads` is not active (module `s3_uploads` is off).
 
 | Rule | Focus |
 |------|-------|
@@ -125,15 +128,16 @@ Full index: [`docs/guidelines/README.md`](../../docs/guidelines/README.md).
 
 ## Observability (Sentry)
 
-Error tracking via `@sentry/nextjs` — `src/instrumentation.ts` (initialized only when `SENTRY_DSN` is set; no personal data) and `src/app/global-error.tsx`. Source-map upload is configured in P07.
+Error tracking via `@sentry/nextjs` — client `src/instrumentation-client.ts`; server/edge `src/sentry.*.config.ts` loaded from `src/instrumentation.ts` when `NEXT_PUBLIC_SENTRY_DSN` (or legacy `SENTRY_DSN`) is set. `beforeSend` in `src/lib/observability/scrub.ts` strips form values, email, names, tokens (`sendDefaultPii: false`; no `setUser`). Segment and root boundaries call `Sentry.captureException` in `global-error.tsx` and `(app)/error.tsx`. Build: `withSentryConfig` in `next.config.ts` (tunnel `/monitoring`, source maps when `SENTRY_AUTH_TOKEN` is set).
 
 | Variable | Purpose |
 |----------|---------|
-| `NEXT_PUBLIC_SENTRY_DSN` | Client + server DSN |
+| `NEXT_PUBLIC_SENTRY_DSN` / `SENTRY_DSN` | Client + server DSN |
+| `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | Trace sample rate 0…1 (default 0 without env) |
 | `SENTRY_AUTH_TOKEN` | Source map upload (build only, secret) |
 | `SENTRY_ORG` / `SENTRY_PROJECT` | Release + source map target |
 
-Mutation flows tag `submit_transport` via `@/lib/sentry/pulse-tags` (see ios-safari incident docs). Session Replay deferred.
+`environment` = `APP_ENV`. Session Replay and `enableLogs` are off. Mutation flows will tag `submit_transport` when the first Class B transport ships (ios-safari rule).
 
 ## Dev & verification
 
@@ -161,6 +165,8 @@ npm run lint        # or npm run lint:web from root
 ### Runtime dual-view (on user request only)
 
 Skill **`next-dev-loop`**: confirm the feature works in a live `next dev` by cross-checking **two views** — `/_next/mcp` (routes, RSC, server actions, compile/runtime errors) and `agent-browser` (DOM, console, network, React fiber/props/state). Loop when asked: narrow scope via runtime → edit → 4 layers (compile → runtime errors → browser UX → React). **Do not** start automatically after UI edits or before commit — only when the user explicitly asks (e.g. «проверь в runtime», «next-dev-loop»). Details: user skill `next-dev-loop`; index: [`docs/guidelines/nextjs/README.md`](../../docs/guidelines/nextjs/README.md) § Agent runtime verification.
+
+**Исключение (P08, решение владельца 2026-10-19):** в UI-CU фазы P08 (CU7–CU10) runtime-проверку и сверку с прототипом под ролями teacher и admin агент выполняет **сам и обязательно** — [`P08_phase_description.md`](../../docs/implementation/mvp/phases_tasks_descriptions/P08_phase_description.md) § «UX/UI verification loop». Пароли dev-учёток берутся из `.env` / `.local/dev-secrets.json` и нигде не записываются.
 
 Lab PSI is **orthogonal**: `npm run psi:lab` against a **deployed** origin when the user asks. Not localhost. Not MCP as primary. See [`ai_psi_lab_testing.md`](../../docs/guidelines/nextjs/ai_psi_lab_testing.md).
 

@@ -2,12 +2,12 @@
 
 **Тип:** ADR  
 **Статус:** ACCEPTED  
-**Версия:** 1.0  
+**Версия:** 1.2  
 **Дата:** 2026-10-10  
 **Волна:** W1-F1  
 **Зависит от:** [`project-context.mdc`](../../../.cursor/rules/project-context.mdc), [`project_quality_profile.md`](../../meta/project_quality_profile.md), [`mvp_scope.md`](../../my_specs/mvp_scope.md), [`sunday_school_data_analytics_spec.md`](../../my_specs/sunday_school_data_analytics_spec.md) §11, §15  
 **Связанные документы:** [`adr_002_nextjs_vercel_runtime_policy.md`](./adr_002_nextjs_vercel_runtime_policy.md), [`architecture_master_index.md`](../architecture_master_index.md), [`ai_first_project_methodology.md`](../../meta/ai_first_project_methodology.md)  
-**Проверено по:** next@16.4.0 (docs `proxy`, `cacheComponents`, `partialPrefetching`) — официальная документация nextjs.org через WebFetch, 2026-10-10; next-auth@beta (Auth.js v5, `NextAuth()` → `handlers, auth, signIn, signOut`) — authjs.dev, 2026-10-10; Prisma ORM v7 (`datasource.url` в `prisma.config.ts`, адаптер обязателен) — prisma.io, 2026-10-10; Neon pooled / direct URL — prisma.io (страница v6, правило сохраняется, см. Q-01). Context7 в сессии недоступен.
+**Проверено по:** next@16.5.0 (текущий пин 2026-12-06, ADR-002; ранее 16.4.4 — 2026-11-02, ADR-002 v1.2; сверка API `proxy`, `cacheComponents`, `partialPrefetching` — next@16.4.0, nextjs.org через WebFetch, 2026-10-10); next-auth@beta (Auth.js v5, `NextAuth()` → `handlers, auth, signIn, signOut`) — authjs.dev, 2026-10-10; Prisma ORM v7 (`datasource.url` в `prisma.config.ts`, адаптер обязателен) — prisma.io, 2026-10-10; Neon pooled / direct URL — prisma.io (страница v6, правило сохраняется, см. Q-01). Context7 в сессии 2026-10-10 недоступен.
 
 ---
 
@@ -30,9 +30,9 @@
 | Hosting | **Vercel** | preview на PR; один production-проект |
 | ORM | **Prisma v7** | `datasource.url` — в `prisma.config.ts`; `PrismaClient` создаётся только с driver adapter |
 | База данных | **Neon PostgreSQL 17** (dev-проект фактически на 18.6 — Q-05) | pooled `DATABASE_URL` (приложение), direct `DIRECT_URL` (миграции) |
-| UI | shadcn/ui + Tailwind CSS v4, токены Slate Cobalt | токены — UX-03 (W2) |
+| UI | shadcn/ui на **Base UI** (`@base-ui/react`, `components.json` style `base-vega`) + Tailwind CSS v4, токены Slate Cobalt | токены — UX-03 (W2); Radix как слой примитивов не используется; проверено в P6 |
 | Toasts | Sonner | |
-| Auth | **Auth.js v5** (`next-auth@beta`), JWT-сессии | провайдеры: Google, Telegram (custom OIDC); пароля нет |
+| Auth | **Auth.js v5** (`next-auth@beta`), JWT-сессии | провайдеры: Telegram (custom OIDC) и Credentials (email + пароль администратора; в dev ещё одна учётка учителя командой `db:seed:teacher`, ADR-003 v1.3); Google не используется |
 | i18n | ru / en, срезы словарей | ADR-008 (W4-06) |
 | Observability | **Sentry** (`@sentry/nextjs`) | модуль `sentry` включён профилем |
 
@@ -52,7 +52,7 @@ Scope пакетов — `@sunschool/*`. `apps/workers` не создаётся 
 
 | Модуль | Состояние | Следствие |
 |--------|-----------|-----------|
-| `auth` | включён | Google + Telegram, роли `admin`, `teacher` в JWT |
+| `auth` | включён | Telegram + Credentials администратора, роли `admin`, `teacher` в JWT |
 | `design_lab` | включён | `/design-system`, W15 |
 | `sentry` | включён | `@sentry/nextjs` на P5 |
 | `i18n` | включён | словари `common`, `auth`, `teacher`, `admin`, `analytics` |
@@ -69,7 +69,7 @@ Scope пакетов — `@sunschool/*`. `apps/workers` не создаётся 
 | Переменная | `APP_ENV=dev` | `APP_ENV=prod` |
 | База | отдельный Neon-проект (решено: два проекта) | отдельный Neon-проект |
 | Первый admin | `FIRST_ADMIN_EMAIL` (свой) | `FIRST_ADMIN_EMAIL` (свой) |
-| Секреты, `AUTH_SECRET`, приложения Google / Telegram | свои | свои |
+| Секреты, `AUTH_SECRET`, Telegram-бот, пароль администратора | свои | свои |
 | Содержимое | схема + справочники + фейковые данные (`seed:dev`) | схема + справочники + первый admin |
 | Переключатель роли «смотреть как» | есть | **нет в сборке** |
 
@@ -96,7 +96,7 @@ Concurrency: нет (решение на уровне стека). Drift: вер
 
 | Альтернатива | Почему отклонена |
 |--------------|------------------|
-| Credentials (email + пароль) | Вход — через Google и Telegram (решение владельца, спец. §2.1); паролей в системе нет |
+| Credentials для всех пользователей | Решение владельца 2026-10-16: в prod пароль только у администратора (ADR-003), у остальных — Telegram. С 2026-10-17 в dev одна учётка учителя — `db:seed:teacher`. Google отклонён |
 | `@auth/prisma-adapter` | В схеме нет Account/Session-таблиц Auth.js; JWT-сессии; привязка провайдеров — собственная таблица способов входа (ADR-003) |
 | Одна БД на dev и prod | Нарушает ОК-1 (разные базы, секреты, провайдеры) |
 | Staging-окружение | ОК-8: нет пользователей и команды, не нужно |
@@ -106,7 +106,7 @@ Concurrency: нет (решение на уровне стека). Drift: вер
 ## 6. Consequences
 
 - Документы W2–W9 и scaffold P5 используют версии и границы отсюда; отклонения — через ADR amend.
-- Guidelines, написанные под Credentials (`ai_auth_implementation_guide.md`), требуют адаптации в P4 / W4-01.
+- `ai_auth_implementation_guide.md` приведён к ADR-003 v1.1 (Telegram + Credentials администратора) в P01.
 - `packages/db` владеет миграциями и seed-скриптами, включая загрузку Библии (см. [`Bible/README.md`](../../my_specs/Bible/README.md)).
 
 ## 7. Acceptance criteria
@@ -121,7 +121,7 @@ Concurrency: нет (решение на уровне стека). Drift: вер
 | ID | Вопрос | Владелец | Блокирует |
 |----|--------|----------|-----------|
 | Q-01 | ~~Какой driver adapter для Neon в Prisma 7~~ — **решено 2026-10-11 (P5):** `@prisma/adapter-pg` с pooled `DATABASE_URL`; по документации Prisma (PostgreSQL, Neon: CLI — `DIRECT_URL`, runtime — pooled URL); `migrate dev`, shadow database и приложение проверены на dev-ветке Neon | architect | — |
-| Q-02 | ~~Точный patch-пин Next.js 16.4.x~~ — **решено 2026-10-11 (P5): `next@16.4.0`** (`npm view next version` = 16.4.0) | исполнитель P5 | — |
+| Q-02 | ~~Точный patch-пин Next.js 16.4.x~~ — **решено 2026-10-11 (P5): `next@16.4.0`**; security-пин 2026-10-23: `next@16.4.2`; 2026-11-02: `next@16.4.4` (ADR-002 v1.2, фикс Google Fonts в 16.4.3); **текущий пин 2026-12-06: `next@16.5.0`** (ADR-002) | исполнитель P5 | — |
 | Q-05 | Версия PostgreSQL: документ фиксирует PG 17, а dev-проект Neon создан на **PG 18.6** (`show server_version`, 2026-10-11). Схема и миграции совместимы; оставить PG 18 для dev и prod (одна версия на оба проекта) или создать проекты на 17 | владелец | P07 (prod-проект) |
 | Q-03 | ~~Один или два Neon-проекта~~ — **решено 2026-10-10: два** (отдельные проекты dev и prod; спец. 12.2 п. 34) | владелец | — |
 | Q-04 | ~~Первый admin по email из env~~ — **решено 2026-10-10**: email в переменной `FIRST_ADMIN_EMAIL` (значение — только в локальном, не коммитимом конфиге и в env Vercel); первый вход с этим email создаёт активного admin один раз (спец. 12.2 п. 32, ОК-3) | владелец | — |
@@ -140,7 +140,7 @@ Concurrency: нет (решение на уровне стека). Drift: вер
 
 ## 10. Agent notes
 
-- Не добавлять Credentials-провайдер, `@auth/prisma-adapter`, Resend, S3, `apps/workers` без amend ADR.
+- Не расширять пароль/Credentials дальше администратора и dev-команды `db:seed:teacher` (ADR-003 v1.3); не добавлять самостоятельную регистрацию, `@auth/prisma-adapter`, Resend, S3, `apps/workers` без amend ADR.
 - Не импортировать `@sunschool/policy-server` в `proxy.ts`.
 - Не создавать третье окружение; не использовать дамп prod как dev-данные.
 - Версии не «обновлять по привычке»: пины меняются только через этот ADR.
@@ -150,3 +150,5 @@ Concurrency: нет (решение на уровне стека). Drift: вер
 | Date | Change |
 |------|--------|
 | 2026-10-10 | v1.0 — ACCEPTED (W1-F1) |
+| 2026-10-23 | v1.1 — Q-02: security-пин Next.js `16.4.2` (ADR-002 v1.1) |
+| 2026-11-02 | v1.2 — Q-02: пин Next.js `16.4.4` (ADR-002 v1.2) |

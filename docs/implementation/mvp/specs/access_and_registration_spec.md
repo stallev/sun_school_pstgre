@@ -2,8 +2,8 @@
 
 **Тип:** Spec  
 **Статус:** Canonical  
-**Версия:** 1.0  
-**Дата:** 2026-10-11  
+**Версия:** 1.1  
+**Дата:** 2026-10-20  
 **Волна:** W9-02  
 **Зависит от:** [`auth_runtime_spec.md`](../../../prds/05_runtime/auth_runtime_spec.md), [`access_requests_and_roles_contract.md`](../contracts/access_requests_and_roles_contract.md), [`deletion_requests_contract.md`](../contracts/deletion_requests_contract.md), [`authorization_matrix.md`](../../../prds/04_authorization_privacy/authorization_matrix.md) §6, [`adr_003_auth_oidc_jwt_rbac.md`](../../../prds/07_governance/adr_003_auth_oidc_jwt_rbac.md), [`forms_and_validation_ux.md`](../../../design/forms_and_validation_ux.md), [`ui_states_contract.md`](../../../design/ui_states_contract.md) (D15), [`global_shell_spec.md`](./global_shell_spec.md), [`canonical_routes.md`](../../../design/canonical_routes.md) §4.1, [`sunday_school_data_analytics_spec.md`](../../../my_specs/sunday_school_data_analytics_spec.md) (РГ-1…РГ-6, УД-2)  
 **Связанные документы:** [`sunday_school_prototype.html`](../../../prototypes/sunday_school_prototype.html) (`#screen-login`, `vRegister`, `vPending`, `vProfile`), [`admin_flow.md`](../../../prds/01_product_scope/user_flows/users_mvp/admin_flow.md) §4.1, [`teacher_flow.md`](../../../prds/01_product_scope/user_flows/users_mvp/teacher_flow.md) §4.1, [`telegram_authjs_oidc_portable_guide.md`](../../../my_specs/telegram_authjs_oidc_portable_guide.md), [`architecture_master_index.md`](../../../prds/architecture_master_index.md)  
@@ -33,7 +33,7 @@
 
 | Маршрут | Группа | Доступ (статус) | Оболочка | Назначение |
 |---------|--------|-----------------|----------|------------|
-| `/login` | `(auth)` | нет сессии | нет | Вход Google / Telegram |
+| `/login` | `(auth)` | нет сессии | нет | Вход Telegram; email + пароль (администратор) |
 | `/privacy` | `(auth)` | все, без сессии | нет | Текст согласия (публичный) |
 | `/register` | `(auth)` | `REGISTRATION`; режим «исправить» — `REJECTED`; режим «подтвердить согласие» — `ACTIVE` с устаревшей версией | нет | ФИО и согласие |
 | `/pending` | `(auth)` | `REQUEST_PENDING`, `REJECTED` | нет | Ожидание решения |
@@ -44,12 +44,12 @@
 ## 5. Поток
 
 ```
-Нет сессии → /login → (Google | Telegram) → Auth.js callback
+Нет сессии → /login → (Telegram | email + пароль администратора) → Auth.js callback
   → пользователь не найден → создан REGISTRATION → /register
   → REGISTRATION: форма ФИО + согласие → submitRegistration → REQUEST_PENDING → /pending
   → admin: approveRequest → ACTIVE → домашний маршрут (при следующем входе/обновлении)
   → admin: rejectRequest → REJECTED → /pending (причина) → /register (исправить) → resubmit
-Первый admin: Google + FIRST_ADMIN_EMAIL → ACTIVE+ADMIN → /register (режим «подтвердить согласие») → /school
+Первый admin: `db:seed:admin` → вход по email и паролю → ACTIVE+ADMIN → /register (режим «подтвердить согласие») → /school
 ```
 
 После одобрения пользователь, остававшийся на `/pending`, получает перенаправление при следующем обращении к серверу; опрос / WebSocket в MVP нет (Q-02).
@@ -58,8 +58,8 @@
 
 | Элемент | Правило |
 |---------|---------|
-| Контент | Логотип, заголовок «Вход в приложение», краткое пояснение, **две** кнопки: «Войти через Google», «Войти через Telegram» (высота 48 px, иконки), примечание «Отдельный пароль не нужен», ссылка «Согласие на обработку данных» → `/privacy` |
-| Действие | **Клиентский** `signIn("google" \| "telegram", { callbackUrl })` из `next-auth/react`; серверный `signIn` не используется (TG-1) |
+| Контент | Логотип, заголовок «Вход для учителей и родителей», подзаголовок «Подтвердите вход в Telegram — пароль не нужен.» (роли родителя в MVP нет — только текст), кнопка «Войти через Telegram» (основная, 48 px, иконка), пояснение «Пароль нужен только администратору.»; блок **«Вход для администратора»** (email + пароль + «Войти») **свёрнут по умолчанию** — раскрывается control с тем же заголовком; после раскрытия — разделитель «или», поля и submit; control «Скрыть» сворачивает блок; ошибка «Неверный email или пароль» (одинаково для обоих) и «Слишком много попыток — повторите через 15 минут» показываются **внутри раскрытого блока**; при `?error=` с этими кодами или после неудачного submit credentials блок **открыт**; OAuth/прочие ошибки — баннер над Telegram; ссылка «Согласие на обработку данных» → `/privacy` **остаётся** (в макете входа её нет). Пароль в prod — у администратора (`db:seed:admin`); в dev той же формой входит учитель после `db:seed:teacher` |
+| Действие | **Клиентский** `signIn("telegram", { callbackUrl })` и `signIn("credentials", { email, password, redirect: false })` из `next-auth/react`; серверный `signIn` не используется (TG-1) |
 | `callbackUrl` | только маршрут из `canonical_routes` (по умолчанию `/`) |
 | Состояния | кнопки блокируются на время перехода (`aria-busy`, «Переходим…»); повторное нажатие невозможно |
 | Ошибки `?error=` | блок над кнопками (`role="alert"`, иконка + текст), ключи — [`auth_runtime_spec.md`](../../../prds/05_runtime/auth_runtime_spec.md) §8: `cancelled` («Вход отменён. Можно повторить»), `account_conflict`, `denied`, `failed`; без токенов и деталей |
@@ -80,7 +80,7 @@
 
 | Блок | Содержимое |
 |------|------------|
-| Шаг 1 «Ваши данные» | Фамилия, Имя (обязательно), Отчество (необязательно); предзаполнение: Google — имя и фамилия, Telegram — имя; `autocomplete` `family-name`, `given-name`, `additional-name` |
+| Шаг 1 «Ваши данные» | Фамилия, Имя (обязательно), Отчество (необязательно); предзаполнение: Telegram — имя (из `name`), для администратора — пусто; `autocomplete` `family-name`, `given-name`, `additional-name` |
 | Шаг 2 «Согласие» | краткий список: какие данные, зачем, кто оператор, как удалить (4 пункта по РГ-2); раскрываемый полный текст с версией; ссылка на `/privacy`; **чекбокс не отмечен по умолчанию**; пояснение «Это согласие не относится к данным детей» |
 | Ошибка | `role="alert"` под блоками (UX-06 F3–F4) |
 | Действия | «Выйти» (ghost, слева/ниже на мобильном), «Отправить заявку» (primary, `disabled`, пока не отмечено согласие) |
@@ -117,7 +117,7 @@
 | Блок | Содержимое | Операции |
 |------|------------|----------|
 | ФИО | Фамилия, Имя, Отчество; «Роли: …» или «Статус: …»; язык интерфейса (только чтение, задаёт admin) | `updateOwnName` |
-| Способы входа | список Google и Telegram: «подключён» (значение: email или `@username`) / «не подключён» + «Подключить»; «Отключить» у подключённого (если он не единственный) | `startLinkProvider` + клиентский `signIn(provider, { callbackUrl: "/profile" })`; `unlinkProvider` |
+| Способы входа | список: Telegram («подключён» — подпись «Telegram» без ника и телефона) и «Email и пароль» (только у администратора; пароль задаёт оператор — подключить/отключить нельзя); «не подключён» + «Подключить» у Telegram; «Отключить» у подключённого (если он не единственный) | `startLinkProvider` + клиентский `signIn(provider, { callbackUrl: "/profile" })`; `unlinkProvider` |
 | Согласие | «Версия <версия> от <дата>» (чтение) | — |
 | Удаление данных | описание «что будет удалено / обезличено» (УД-2); кнопка «Запросить удаление»; при открытом запросе — карточка статуса, срок, «Отменить запрос» | `createDeletionRequest`, `cancelRequest` |
 | Выход | кнопка «Выйти» | `signOut` |
@@ -154,7 +154,7 @@
 
 | Сценарий | Результат |
 |----------|-----------|
-| Новый учитель входит через Google, заполняет ФИО, отмечает согласие | Заявка создана, `/pending`; admin одобряет; при следующем заходе — `/today` |
+| Новый учитель входит через Telegram, заполняет ФИО, отмечает согласие | Заявка создана, `/pending`; admin одобряет; при следующем заходе — `/today` |
 | Teacher привязывает Telegram в профиле | «Подключено»; повтор — идемпотентно |
 | Отклонённый пользователь исправляет ФИО и отправляет снова | Новая заявка `PENDING`, `/pending` |
 | Пользователь запрашивает удаление и отменяет | Запрос `CANCELLED`, данные не тронуты |
@@ -200,7 +200,7 @@
 
 ## 16. Acceptance criteria
 
-- [ ] Вход Google и Telegram создаёт `REGISTRATION` и ведёт на `/register` — исход: ручной smoke (dev).
+- [ ] Вход через Telegram создаёт `REGISTRATION` (только `provider_account_id`) и ведёт на `/register`; администратор входит по email и паролю — исход: ручной smoke (dev).
 - [ ] Без согласия кнопка «Отправить заявку» неактивна; обход клиента даёт `VALIDATION` — исход: ручной шаг + тест контракта.
 - [ ] После отправки пользователь на `/pending`; повтор отправки не создаёт вторую заявку — исход: тест.
 - [ ] Отклонённая заявка показывает причину; «Исправить» ведёт на `/register` — исход: ручной шаг.
@@ -243,3 +243,4 @@
 | Date | Change |
 |------|--------|
 | 2026-10-11 | v1.0 — Canonical (W9-02) |
+| 2026-10-20 | v1.1 — P09: заголовок и блок администратора как в прототипе; ссылка на `/privacy` и подпись «Тестовое окружение» в dev сохранены |

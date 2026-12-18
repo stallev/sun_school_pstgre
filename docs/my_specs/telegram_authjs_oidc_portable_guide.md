@@ -44,12 +44,23 @@
 
 ## 2. BotFather
 
-1. Создайте или выберите бота. Имя и аватар видны на экране согласия.
-2. BotFather → бот → **Login Widget** → **Switch to OpenID Connect Login**.
-3. Зарегистрируйте:
-   - **Trusted Origins** — HTTPS origin (`https://app.example.com`). `http://localhost` Telegram часто отклоняет. Для локальной проверки нужен HTTPS-туннель или стабильный preview.
+`AUTH_TELEGRAM_ID` и `AUTH_TELEGRAM_SECRET` — Client ID и Client Secret из BotFather для OpenID Connect. Это не токен бота.
+
+1. Откройте в Telegram [@BotFather](https://t.me/BotFather). Создайте бота командой `/newbot` или выберите существующего через `/mybots`. Для локальной разработки — отдельный бот, не тот, что будет в проде. Имя и аватар видны на экране согласия.
+2. В карточке бота откройте **Login Widget** (в текущем BotFather это также **Web Login**) и выберите **Switch to OpenID Connect Login**.
+3. Зарегистрируйте два адреса. `http://localhost` Telegram часто отклоняет, поэтому локально нужен HTTPS-туннель (Cloudflare Tunnel, ngrok) или стабильный preview.
+   - **Trusted Origin** — корень приложения, например `https://your-tunnel.example.com`.
    - **Redirect URI** — ровно `{origin}/api/auth/callback/telegram`. Сегмент `telegram` равен `id` провайдера в Auth.js.
-4. Скопируйте **Client ID** и **Client Secret**.
+4. Скопируйте **Client ID** и **Client Secret** в `.env` (не в репозиторий):
+
+```env
+AUTH_TELEGRAM_ID=     # Client ID
+AUTH_TELEGRAM_SECRET= # Client Secret
+AUTH_URL=https://your-tunnel.example.com
+```
+
+`AUTH_URL` должен совпадать с origin, указанным в BotFather. После смены origin, redirect или `.env` перезапустите приложение.
+
 5. Эфемерные preview-URL: либо стабильный preview-хост в allowlist, либо Telegram на них не включать.
 
 Auth.js v5 собирает callback как `/api/auth/callback/{providerId}`. Если сменить `id`, меняется и URI в BotFather.
@@ -125,7 +136,7 @@ export default {
 |------|----------|--------|
 | `type` | `"oidc"` | Discovery, ID token, JWKS |
 | `issuer` | `https://oauth.telegram.org` | Auth.js сам читает `/.well-known/openid-configuration` |
-| `authorization.params.scope` | `openid profile` | Без `phone` и без bot-scope, пока продукт их не требует |
+| `authorization.params.scope` | `openid profile` | Без `phone` и без bot-scope, пока продукт их не требует. **Sunday School:** `openid` only (`sub` → `provider_account_id`; без bot-scope) — [`auth_runtime_spec.md`](../prds/05_runtime/auth_runtime_spec.md) §4.1, ADR-003 v1.2 |
 | `idToken` | `true` | Claims из ID token |
 | `checks` | `["pkce", "state"]` | CSRF и PKCE |
 | `allowDangerousEmailAccountLinking` | `false` | У Telegram обычно нет email; автослияние по email опасно |
@@ -212,7 +223,7 @@ Auth.js `@auth/core` кодирует OAuth `state` дефолтным JWE `enco
 
 1. Сгенерировать короткий opaque token (32 байта `base64url`, около 43 символов).
 2. Подменить `state` в URL.
-3. Перепечатать cookie `authjs.state` / `__Secure-authjs.state` тем же `encode` из `@auth/core/jwt` (`salt` = имя cookie, `token: { value: shortState }`, TTL 15 минут, как у Auth.js). CSRF остаётся: cookie совпадает с query `state`.
+3. Перепечатать cookie `authjs.state` / `__Secure-authjs.state` тем же `encode` из `@auth/core/jwt` (`salt` = имя cookie, `token: { value: shortState, provider: "telegram" }`, TTL 15 минут, как у Auth.js). `@auth/core` 0.41.3 сверяет `provider` с id провайдера callback и отклоняет cookie без этого поля (`InvalidCheck`). CSRF остаётся: `value` совпадает с query `state`.
 4. Обновить и заголовок `Location`, и JSON `{ url }`. Body у `200` JSON не удалять.
 5. Остальные `Set-Cookie` сохранить. Если cookie `state` нет — падать, а не отдавать длинный `state`.
 
@@ -277,7 +288,7 @@ async function sealShortStateCookieValue(params: {
     secret: params.secret,
     salt: params.cookieName,
     maxAge: STATE_COOKIE_MAX_AGE_SEC,
-    token: { value: params.shortState },
+    token: { value: params.shortState, provider: "telegram" },
   });
 }
 
@@ -574,7 +585,7 @@ sequenceDiagram
 ## 10. Безопасность
 
 - `checks: ["pkce", "state"]` не отключать.
-- После rewrite cookie `authjs.state` содержит тот же opaque value, что query `state`.
+- После rewrite cookie `authjs.state` содержит тот же opaque `value`, что query `state`, и `provider: "telegram"`.
 - В BotFather только HTTPS origins.
 - `clientSecret` и `AUTH_SECRET` только на сервере, не в `NEXT_PUBLIC_*`.
 - Не доверять профилю или hash, которые клиент постит мимо callback Auth.js.

@@ -1,9 +1,231 @@
 {
+  "deletion": {
+    "already_open": "An open deletion request already exists"
+  },
+  "controls": {
+    "open_date_calendar": "Open calendar"
+  },
   "errors": {
     "unauthorized": "Sign in to continue",
     "forbidden": "You do not have permission for this action",
     "not_found": "Not found",
     "conflict": "The data has changed. Refresh the page and try again",
-    "internal": "Something went wrong. Please try again"
+    "reason_required": "Enter a reason",
+    "internal": "Something went wrong. Please try again",
+    "forbidden_title": "Access denied",
+    "form": "Could not complete the action. Check the form and try again.",
+    "year_closed": "The school year is closed — changes are not allowed",
+    "birth_date_in_future": "Birth date must be in the past",
+    "forbidden_group_teacher_title": "Page for the group teacher",
+    "forbidden_group_teacher_description": "You are signed in as an administrator."
+  },
+  "states": {
+    "page_loading": "Loading page",
+    "not_found_title": "Page not found",
+    "not_found_description": "Check the address or go back to the home screen.",
+    "error_title": "Could not open this page",
+    "error_retry": "Try again",
+    "error_home": "Go to home",
+    "error_digest_label": "Support code",
+    "no_active_year_title": "The school year has not started yet",
+    "no_active_year_admin": "Create and activate a school year to manage groups and lessons.",
+    "no_active_year_teacher": "Wait until an administrator activates the school year.",
+    "create_year_action": "Create school year",
+    "timezone_unset_title": "School time zone is not set",
+    "timezone_unset_description": "UTC is used for now. Choose the school time zone in settings for accurate schedules and dates.",
+    "choose_timezone_action": "Choose time zone",
+    "legacy_consent_banner_title": "Transitional consent period",
+    "legacy_consent_banner_active": "{count} migrated students without consent. Deadline {date}. {days} days left.",
+    "legacy_consent_banner_overdue": "Deadline passed on {date}. {count} students still without consent."
+  },
+  "person": {
+    "deleted_user": "Deleted user #{ordinal}"
+  },
+  "plural": {
+    "lessons_count": {
+      "one": "{count} lesson",
+      "few": "{count} lessons",
+      "many": "{count} lessons",
+      "other": "{count} lessons"
+    }
+  },
+  "term_hint": {
+    "aria_label": "What does “{term}” mean?"
+  },
+  "glossary": {
+    "regularly_attend": {
+      "term": "attend regularly",
+      "hint": "Pupils who attended at least half of checked lessons. Occasional absences do not skew the group picture."
+    },
+    "attendance": {
+      "term": "attendance",
+      "hint": "Share of lessons the pupil attended. Based on checked lessons in the selected period."
+    },
+    "verses_per_lesson": {
+      "term": "verses per lesson",
+      "hint": "Average golden verses recited per lesson. Counted for pupils who attend regularly."
+    },
+    "test": {
+      "term": "test",
+      "hint": "Average test score on a 0–10 scale. Lessons without a test are excluded from the average."
+    },
+    "notebook": {
+      "term": "notebook",
+      "hint": "Average notebook score on a 0–10 scale. “Not graded” is not treated as zero."
+    },
+    "review_lesson": {
+      "term": "review lesson",
+      "hint": "On a review lesson we check the notebook and singing, not regular homework."
+    },
+    "regular_lesson": {
+      "term": "Regular",
+      "hint": "Regular lessons — not review lessons. Counted for the selected period."
+    },
+    "planned_lesson": {
+      "term": "Planned",
+      "hint": "Lessons marked as planned but not yet held in the selected period."
+    },
+    "bricks_to_issue": {
+      "term": "To issue",
+      "hint": "Bricks the pupil can still receive: Earned − Issued = Left."
+    },
+    "bricks": {
+      "term": "bricks",
+      "hint": "An internal pupil reward: earned from lesson points and achievements; penalties reduce the total. Teachers issue bricks."
+    },
+    "choir_singing": {
+      "term": "sang with the choir",
+      "hint": "Mark if the pupil joined group singing in class. It does not change homework scores."
+    },
+    "bonus": {
+      "term": "bonus",
+      "hint": "Extra points for special success. May affect bricks according to group rules."
+    },
+    "streak": {
+      "term": "streak",
+      "hint": "Consecutive lessons with the same achievement. Each streak level grants its reward once."
+    },
+    "lesson_points": {
+      "term": "lesson points",
+      "hint": "Total points from checked lessons this year. Ranking place uses only these points."
+    }
+  },
+  "shell": {
+    "skip_to_content": "Skip to content",
+    "brand": "Sunday School",
+    "menu": "Menu",
+    "open_menu": "Open menu",
+    "close": "Close",
+    "main_nav": "Main navigation",
+    "profile": "Profile",
+    "sign_out": "Sign out",
+    "sign_out_pending": "Signing out…",
+    "user_menu": "Account menu",
+    "display_name_fallback": "User",
+    "forbidden_home": "Go to home",
+    "badge_in_queue": "{count} in queue",
+    "sidebar_collapse": "Collapse menu",
+    "sidebar_expand": "Expand menu",
+    "document_suffix": "Sunday School",
+    "document_description": "Sunday school application",
+    "dev_view_as": "View as",
+    "dev_role_admin": "Administrator",
+    "dev_role_teacher": "Teacher",
+    "view_mode": "Mode: {role}",
+    "preview_nav_empty_teacher": "To preview as a teacher, assign yourself to a group",
+    "nav_disabled_reason": "Teacher role in a group is required",
+    "role_names": {
+      "admin": "administrator",
+      "teacher": "teacher"
+    },
+    "titles": {
+      "today": "Today",
+      "lessons": "Lessons",
+      "lesson": "Lesson",
+      "lessonTable": "Summary table",
+      "lessonForm": "Lesson",
+      "check": "Homework check",
+      "analytics": "Analytics",
+      "pupil": "Pupil",
+      "group": "My group",
+      "bricks": "Bricks",
+      "rating": "Ranking",
+      "calendar": "Calendar",
+      "verses": "Memory verses",
+      "school": "School",
+      "users": "Users",
+      "approvals": "Access requests",
+      "people": "Pupils and families",
+      "deletions": "Deletion requests",
+      "groups": "Groups",
+      "groupEdit": "Group",
+      "year": "School year",
+      "audit": "Change log",
+      "achievements": "Achievements and penalties",
+      "family": "Families",
+      "child": "Child progress",
+      "childData": "Data and consents",
+      "childConsent": "Consent",
+      "settings": "App settings",
+      "profile": "Profile",
+      "userProfile": "User profile",
+      "guide": "How to use"
+    },
+    "nav": {
+      "today": "Today",
+      "school": "School",
+      "analytics": "Analytics",
+      "analytics_groups": "Group analytics",
+      "rating": "Ranking",
+      "verses": "Memory verses",
+      "calendar": "Calendar",
+      "bricks": "Bricks",
+      "audit": "Change log",
+      "approvals": "Access requests",
+      "users": "Users",
+      "people": "Pupils and families",
+      "deletions": "Deletion requests",
+      "lessons_all": "All lessons",
+      "check": "Homework check",
+      "group_roster": "Group members",
+      "groups_admin": "Groups",
+      "year": "School year",
+      "achievements": "Achievements and penalties",
+      "family": "Families",
+      "child": "Child progress",
+      "child_data": "Data and consents",
+      "settings": "Settings",
+      "guide": "How to use",
+      "desc": {
+        "lessons_all": "List, create and edit",
+        "check": "Current lesson",
+        "verses": "School library",
+        "group_roster": "Add and remove pupils",
+        "bricks": "Issue and history",
+        "rating": "Teachers and administrators can view the rating",
+        "calendar": "Lessons, trips, cancellations",
+        "analytics_groups": "Charts and breakdowns",
+        "rating_admin": "By group",
+        "audit": "Who changed what and when",
+        "approvals": "New users",
+        "users": "Profiles, roles, access",
+        "people": "Cards and families",
+        "deletions": "Personal data deletion",
+        "groups_admin": "Grading settings",
+        "year": "Start and close",
+        "achievements": "Catalogue and points",
+        "family": "Families and contacts",
+        "child_data": "Contacts, consents, and deletion",
+        "settings": "Interface language"
+      },
+      "groups": {
+        "lessons": "Lessons",
+        "group": "Group",
+        "analytics": "Analytics",
+        "people": "People",
+        "study": "Teaching"
+      }
+    },
+    "forbidden_groups_list": "Back to groups list"
   }
 }
