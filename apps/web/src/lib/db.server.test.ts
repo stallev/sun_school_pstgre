@@ -34,6 +34,37 @@ describe("isRetryablePrismaConnectionError", () => {
     expect(isRetryablePrismaConnectionError(error)).toBe(true);
   });
 
+  it("matches the observed production pool timeout and related transient failures", async () => {
+    const { isRetryablePrismaConnectionError } = await import("./db.server");
+    expect(
+      isRetryablePrismaConnectionError(new Error("Connection terminated due to connection timeout")),
+    ).toBe(true);
+    expect(
+      isRetryablePrismaConnectionError(new Error("Connection terminated unexpectedly")),
+    ).toBe(true);
+    expect(
+      isRetryablePrismaConnectionError(
+        new Error("Timed out fetching a new connection from the connection pool"),
+      ),
+    ).toBe(true);
+    const prismaTimeout = new Error("connect ETIMEDOUT") as NodeJS.ErrnoException;
+    prismaTimeout.code = "ETIMEDOUT";
+    expect(isRetryablePrismaConnectionError(prismaTimeout)).toBe(true);
+    const closed = new Error("Server closed the connection") as NodeJS.ErrnoException;
+    closed.code = "P1017";
+    expect(isRetryablePrismaConnectionError(closed)).toBe(true);
+  });
+
+  it("does not retry authentication or missing-database failures", async () => {
+    const { isRetryablePrismaConnectionError } = await import("./db.server");
+    const auth = new Error("Authentication failed") as NodeJS.ErrnoException;
+    auth.code = "P1000";
+    expect(isRetryablePrismaConnectionError(auth)).toBe(false);
+    const missing = new Error("Database does not exist") as NodeJS.ErrnoException;
+    missing.code = "P1003";
+    expect(isRetryablePrismaConnectionError(missing)).toBe(false);
+  });
+
   it("ignores unrelated errors", async () => {
     const { isRetryablePrismaConnectionError } = await import("./db.server");
     expect(isRetryablePrismaConnectionError(new Error("P2002"))).toBe(false);
