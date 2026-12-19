@@ -10,6 +10,7 @@ import {
   type PlannedMapRow,
   type VersificationFile,
 } from "./build-verse-map";
+import { inCatalogOrder, mapVersification } from "./book-order";
 import { NIV_FILES } from "./paths";
 import type { RstChapterRow, RstVerseRow } from "./types";
 
@@ -164,14 +165,17 @@ describe.skipIf(!nivAvailable)("planVerseMapRows with local NIV seed", () => {
     ) as VersificationFile;
 
     const bookIdBySortOrder = new Map(Array.from({ length: 66 }, (_, i) => [i + 1, `book-${i + 1}`]));
-    const { incompleteChapters } = planVerseMapRows({
-      nivVerses,
-      rstChapters,
-      nivChapters,
-      versification,
+    const { incompleteChapters, rows } = planVerseMapRows({
+      nivVerses: inCatalogOrder<RstVerseRow>(nivVerses),
+      rstChapters: inCatalogOrder<RstChapterRow>(rstChapters),
+      nivChapters: inCatalogOrder<RstChapterRow>(nivChapters),
+      versification: mapVersification(versification),
       bookIdBySortOrder,
     });
 
     expect(incompleteChapters).toEqual([]);
+    expect(rows.filter((row) => row.bookId === "book-52")).toHaveLength(3);
+    expect(rows.filter((row) => row.bookId === "book-54")).toHaveLength(2);
+    expect(rows.some((row) => row.bookId === "book-45")).toBe(false);
   });
 });

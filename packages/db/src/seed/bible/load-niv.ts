@@ -17,6 +17,7 @@ import {
   NIV_TRANSLATION_CODE,
 } from "./constants";
 import { failLoad, finishLoad, startLoad } from "./load-lifecycle";
+import { inCatalogOrder, mapVersification, validateExportBooks } from "./book-order";
 import { loadBooks } from "./load-books";
 import { loadVerses } from "./load-verses";
 import { NIV_FILES, RST_FILES } from "./paths";
@@ -78,6 +79,9 @@ export async function seedBibleNiv(
     loadVersification(),
   ]);
 
+  validateExportBooks(bookRows, "NIV");
+  const chapters = inCatalogOrder(chapterRows);
+  const versesInCatalog = inCatalogOrder(verseRows);
   if (verseRows.length !== BIBLE_EXPECTED.versesNiv) {
     throw new Error(`NIV verse file length ${verseRows.length} !== ${BIBLE_EXPECTED.versesNiv}`);
   }
@@ -98,17 +102,17 @@ export async function seedBibleNiv(
         await startLoad(tx, translation.id, NIV_TRANSLATION_CODE);
         loadStartedInTransaction = true;
 
-        const books = await loadBooks(tx, bookRows);
+        const books = await loadBooks(tx);
         const bookRowsDb = await tx.bibleBook.findMany({ select: { id: true, sortOrder: true } });
         const bookIdBySortOrder = new Map(bookRowsDb.map((book) => [book.sortOrder, book.id]));
 
-        const verses = await loadVerses(tx, translation.id, verseRows, bookIdBySortOrder);
+        const verses = await loadVerses(tx, translation.id, versesInCatalog, bookIdBySortOrder);
 
         const { rows: plannedRows, incompleteChapters } = planVerseMapRows({
-          nivVerses: verseRows,
-          rstChapters: rstChapterRows,
-          nivChapters: chapterRows,
-          versification,
+          nivVerses: versesInCatalog,
+          rstChapters: inCatalogOrder(rstChapterRows),
+          nivChapters: chapters,
+          versification: mapVersification(versification),
           bookIdBySortOrder,
         });
 
@@ -119,12 +123,12 @@ export async function seedBibleNiv(
         }
 
         const verseMap = await buildVerseMap(tx, translation.id, plannedRows);
-        await verifyVerseMapForTranslation(tx, translation.id, chapterRows, incompleteChapters);
+        await verifyVerseMapForTranslation(tx, translation.id, chapters, incompleteChapters);
 
         const verify = await verifyTranslation(
           tx,
           translation.id,
-          chapterRows,
+          chapters,
           BIBLE_EXPECTED.versesNiv,
         );
 

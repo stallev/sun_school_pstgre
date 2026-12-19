@@ -7,6 +7,7 @@ import { CustomLink } from "@/components/ui/custom-link";
 import { LessonInlineProgress } from "@/components/teacher/LessonInlineProgress";
 import type { LessonDetailPageData } from "@/data/lessons/load-lesson-detail-page.server";
 import type { TeacherLessonScreensMessages } from "@/lib/messages/teacher-lesson-screens-messages";
+import { pickLessonDeleteMessages } from "@/lib/messages/pick-teacher-lesson-screens-messages.server";
 import type { Dictionary } from "@/lib/messages/get-dictionary";
 import { LessonDeleteButton } from "@/components/teacher/LessonDeleteButton.client";
 import { LessonDetailVersePanel } from "@/components/teacher/LessonDetailVersePanel";
@@ -74,7 +75,7 @@ export const LessonCard = ({
               {showDelete ? (
                 <LessonDeleteButton
                   lessonId={data.lessonId}
-                  messages={messages}
+                  messages={pickLessonDeleteMessages(messages)}
                   dictionaries={dictionaries}
                   formError={formError}
                   iconOnly

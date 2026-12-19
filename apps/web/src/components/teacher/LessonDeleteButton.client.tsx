@@ -9,11 +9,11 @@ import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useAdminFormMutation } from "@/lib/admin/use-admin-form-mutation";
 import type { Dictionary } from "@/lib/messages/get-dictionary";
-import type { TeacherLessonScreensMessages } from "@/lib/messages/teacher-lesson-screens-messages";
+import type { pickLessonDeleteMessages } from "@/lib/messages/pick-teacher-lesson-screens-messages.server";
 
 type LessonDeleteButtonProps = {
   lessonId: string;
-  messages: TeacherLessonScreensMessages;
+  messages: ReturnType<typeof pickLessonDeleteMessages>;
   dictionaries: Record<string, Dictionary>;
   formError: string;
   iconOnly?: boolean;
