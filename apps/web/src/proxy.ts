@@ -30,7 +30,8 @@ export default auth((request) => {
 
 export const config = {
   // Skip Next internals, static files and the Auth.js endpoints themselves.
+  // /api/health is public by design (liveness probe, no session, no details).
   matcher: [
-    "/((?!api/auth|monitoring|_next/static|_next/image|favicon.ico|.*\\..*).*)",
+    "/((?!api/auth|api/health|monitoring|_next/static|_next/image|favicon.ico|.*\\..*).*)",
   ],
 };

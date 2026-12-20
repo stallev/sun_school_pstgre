@@ -5,6 +5,7 @@ import { assertDbEnvironment } from "../../env-guard";
 import type { PrismaClient } from "../../generated/prisma/client";
 import { BIBLE_EXPECTED, BIBLE_SEED_LOCK_KEY, RST_TRANSLATION_CODE } from "./constants";
 import { failLoad, finishLoad, startLoad } from "./load-lifecycle";
+import { inCatalogOrder, validateExportBooks } from "./book-order";
 import { loadBooks } from "./load-books";
 import { loadVerses } from "./load-verses";
 import { RST_FILES } from "./paths";
@@ -47,6 +48,9 @@ export async function seedBibleRst(prisma: PrismaClient, appEnv: string | undefi
     readJson<RstVerseRow[]>(RST_FILES.verses),
   ]);
 
+  validateExportBooks(bookRows, "RST");
+  const chapters = inCatalogOrder(chapterRows);
+  const versesInCatalog = inCatalogOrder(verseRows);
   if (verseRows.length !== BIBLE_EXPECTED.versesRst) {
     throw new Error(`RST verse file length ${verseRows.length} !== ${BIBLE_EXPECTED.versesRst}`);
   }
@@ -67,15 +71,15 @@ export async function seedBibleRst(prisma: PrismaClient, appEnv: string | undefi
         await startLoad(tx, translation.id, RST_TRANSLATION_CODE);
         loadStartedInTransaction = true;
 
-        const books = await loadBooks(tx, bookRows);
+        const books = await loadBooks(tx);
         const bookRowsDb = await tx.bibleBook.findMany({ select: { id: true, sortOrder: true } });
         const bookIdBySortOrder = new Map(bookRowsDb.map((book) => [book.sortOrder, book.id]));
 
-        const verses = await loadVerses(tx, translation.id, verseRows, bookIdBySortOrder);
+        const verses = await loadVerses(tx, translation.id, versesInCatalog, bookIdBySortOrder);
         const verify = await verifyTranslation(
           tx,
           translation.id,
-          chapterRows,
+          chapters,
           BIBLE_EXPECTED.versesRst,
         );
 

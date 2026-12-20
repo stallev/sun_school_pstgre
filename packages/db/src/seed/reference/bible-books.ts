@@ -2,8 +2,8 @@ import { emptyCounts, type SeedCounts, type SeedTx } from "./types";
 
 /**
  * The 66 books (seed_data_spec §6; database_schema_v1 §`bible_book`). `sortOrder` follows the
- * Russian Synodal canon order (the project's default translation); NIV chapters are joined to
- * the same row by `sortOrder` (bible_seed_contract). Tuple: ru title, en title, ru short, en short, chapters.
+ * Russian Synodal canon order (the project's default translation); export positions are mapped to
+ * catalog codes before lookup (bible_seed_contract). Tuple: ru title, en title, ru short, en short, chapters.
  */
 type BookRow = readonly [string, string, string, string, number];
 

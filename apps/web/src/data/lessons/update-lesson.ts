@@ -3,6 +3,7 @@ import {
   AUDIT_ACTION,
   AUDIT_ENTITY_TYPE,
   AUDIT_SOURCE,
+  LESSON_KIND,
   MUTATION_ERROR_CODES,
   updateLessonInputSchema,
   type LessonKind,
@@ -64,10 +65,11 @@ export async function updateLessonInTransaction(
 
   const hasChecks = await lessonHasHomeworkChecks(tx, lesson.id);
   const lessonDateIso = lessonDateToIso(lesson.lessonDate);
+  const dateChanged = input.lessonDate !== lessonDateIso;
+  const lessonDate = isoToLessonDate(input.lessonDate);
 
   if (hasChecks) {
     if (
-      input.lessonDate !== lessonDateIso ||
       input.kind !== lesson.kind ||
       input.hasTest !== lesson.hasTest
     ) {
@@ -93,7 +95,9 @@ export async function updateLessonInTransaction(
         },
       },
     });
-    if (!versesUnchanged(linked, input)) {
+    // Imported review lessons may retain historical links hidden by the review form.
+    const keepReviewLinks = lesson.kind === LESSON_KIND.REVIEW && input.verses.length === 0;
+    if (!keepReviewLinks && !versesUnchanged(linked, input)) {
       return {
         ok: false,
         code: MUTATION_ERROR_CODES.CHECK_VERSE_LOCKED,
@@ -101,7 +105,8 @@ export async function updateLessonInTransaction(
         fields: { verses: "teacher.lesson.verse_locked" },
       };
     }
-  } else {
+  }
+  if (!hasChecks || dateChanged) {
     const year = await lockLessonYearAndAssertActive(
       tx,
       lesson.academicYearId,
@@ -109,6 +114,33 @@ export async function updateLessonInTransaction(
       input.lessonDate,
     );
     if (isMutationErr(year)) return year;
+  }
+
+  if (hasChecks && dateChanged) {
+    const outsideEnrollment = await tx.homeworkCheck.findFirst({
+      where: {
+        lessonId: lesson.id,
+        pupil: {
+          enrollments: {
+            none: {
+              gradeId: lesson.gradeId,
+              academicYearId: lesson.academicYearId,
+              startsOn: { lte: lessonDate },
+              OR: [{ endsOn: null }, { endsOn: { gte: lessonDate } }],
+            },
+          },
+        },
+      },
+      select: { id: true },
+    });
+    if (outsideEnrollment) {
+      return {
+        ok: false,
+        code: MUTATION_ERROR_CODES.VALIDATION,
+        message: "teacher.lesson.date_outside_enrollment",
+        fields: { lessonDate: "teacher.lesson.date_outside_enrollment" },
+      };
+    }
   }
 
   const grade = await loadGradeInOrganization(tx, lesson.gradeId, organizationId);
@@ -139,7 +171,7 @@ export async function updateLessonInTransaction(
     where: { id: lesson.id },
     data: {
       title: input.title,
-      lessonDate: hasChecks ? lesson.lessonDate : isoToLessonDate(input.lessonDate),
+      lessonDate,
       kind: hasChecks ? (lesson.kind as LessonKind) : input.kind,
       body: input.body ?? null,
       hasTest: hasChecks ? lesson.hasTest : input.hasTest,
@@ -149,12 +181,14 @@ export async function updateLessonInTransaction(
 
   if (!hasChecks) {
     await replaceLessonGoldenVerses(tx, organizationId, lesson.id, input.verses);
+  }
+  if (!hasChecks || dateChanged) {
     await recalculateLessonOrdinals(tx, lesson.gradeId, lesson.academicYearId);
   }
 
   await tx.gradeEvent.updateMany({
     where: { lessonId: lesson.id },
-    data: { title: input.title, eventDate: hasChecks ? lesson.lessonDate : isoToLessonDate(input.lessonDate) },
+    data: { title: input.title, eventDate: lessonDate },
   });
 
   await writeAudit(tx, {
@@ -163,8 +197,8 @@ export async function updateLessonInTransaction(
     entityType: AUDIT_ENTITY_TYPE.LESSON,
     entityId: lesson.id,
     action: AUDIT_ACTION.LESSON_UPDATED,
-    oldValue: { title: lesson.title, leadTeacherId: lesson.leadTeacherId },
-    newValue: { title: input.title, leadTeacherId: input.leadTeacherId },
+    oldValue: { title: lesson.title, leadTeacherId: lesson.leadTeacherId, lessonDate: lessonDateIso },
+    newValue: { title: input.title, leadTeacherId: input.leadTeacherId, lessonDate: input.lessonDate },
   });
 
   return { ok: true };

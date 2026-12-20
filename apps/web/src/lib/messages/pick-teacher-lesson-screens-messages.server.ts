@@ -34,6 +34,19 @@ export const pickLessonsGradeFilterMessages = (teacher: Dictionary) => {
   return slice;
 };
 
+export const pickLessonDeleteMessages = (messages: TeacherLessonScreensMessages) => {
+  const slice = {
+    actionDelete: messages.actionDelete,
+    deleteConfirmTitle: messages.deleteConfirmTitle,
+    deleteConfirmDescription: messages.deleteConfirmDescription,
+    deleteConfirmAction: messages.deleteConfirmAction,
+    deleteCancel: messages.deleteCancel,
+    toastDeleted: messages.toastDeleted,
+  };
+  assertSerializableMessages(slice, "lessonDelete");
+  return slice;
+};
+
 export const pickTeacherLessonScreensMessages = (
   teacher: Dictionary,
   locale: AppLocale,

@@ -92,6 +92,7 @@
     },
     "title_required": "Enter a lesson topic",
     "date_invalid": "Invalid date",
+    "date_outside_enrollment": "Choose a date when all pupils with homework checks were enrolled in this group.",
     "year_not_active": "Date is outside the active school year",
     "lead_not_assigned": "Choose a lead teacher assigned to the group",
     "verses_missing": "Some verses are missing in the group translation",

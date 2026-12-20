@@ -175,6 +175,48 @@ describe("updateLessonInTransaction", () => {
     });
   });
 
+  it("moves a checked review lesson and calendar event without replacing imported verse links", async () => {
+    const tx = mockTx();
+    tx.appUser.findFirst.mockResolvedValue({ status: "ACTIVE", roles: [{ role: USER_ROLE.TEACHER }] });
+    tx.lesson.findFirst.mockResolvedValue({ ...baseLesson, kind: LESSON_KIND.REVIEW });
+    tx.lessonGoldenVerse.findMany.mockResolvedValue([{ goldenVerse: { bookId } }]);
+    tx.homeworkCheck.count.mockResolvedValue(23);
+    const result = await updateLessonInTransaction(
+      { ...tx, homeworkCheck: { ...tx.homeworkCheck, findFirst: vi.fn().mockResolvedValue(null) } } as never,
+      actorUserId, orgId, { ...baseInput, kind: LESSON_KIND.REVIEW, lessonDate: "2026-12-14" },
+    );
+    expect(result).toEqual({ ok: true });
+    const date = new Date("2026-12-14T00:00:00Z");
+    expect(tx.lesson.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ lessonDate: date }),
+    }));
+    expect(tx.gradeEvent.updateMany).toHaveBeenCalledWith({
+      where: { lessonId }, data: { title: baseInput.title, eventDate: date },
+    });
+    expect(tx.lesson.findMany).toHaveBeenCalled();
+    expect(tx.lessonGoldenVerse.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects moving checks outside the pupils' enrollment dates", async () => {
+    const tx = mockTx({
+      homeworkCheck: { count: vi.fn().mockResolvedValue(1), findFirst: vi.fn().mockResolvedValue({ id: "check" }) },
+    });
+    const result = await updateLessonInTransaction(tx as never, actorUserId, orgId, {
+      ...baseInput, lessonDate: "2026-09-10",
+    });
+    expect(result).toMatchObject({ ok: false, fields: { lessonDate: "teacher.lesson.date_outside_enrollment" } });
+    expect(tx.lesson.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects moving a checked lesson outside the active year", async () => {
+    const tx = mockTx({ homeworkCheck: { count: vi.fn().mockResolvedValue(1) } });
+    const result = await updateLessonInTransaction(tx as never, actorUserId, orgId, {
+      ...baseInput, lessonDate: "2028-01-01",
+    });
+    expect(result).toMatchObject({ ok: false, code: MUTATION_ERROR_CODES.CHECK_YEAR_NOT_ACTIVE });
+    expect(tx.lesson.update).not.toHaveBeenCalled();
+  });
+
   it("writes lesson.updated audit on success", async () => {
     const tx = mockTx({
       appUser: {

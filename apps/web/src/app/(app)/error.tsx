@@ -56,6 +56,7 @@ const AppSegmentError = ({ error, reset }: AppSegmentErrorProps) => {
   return (
     <ErrorState
       title={copy.title}
+      description={copy.description}
       action={
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Button type="button" variant="default" onClick={reset}>

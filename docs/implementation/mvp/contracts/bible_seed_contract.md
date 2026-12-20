@@ -51,7 +51,7 @@
 
 1. **Предусловия (S):** `APP_ENV` и маркер БД совпадают ([`seed_data_spec.md`](../../../prds/03_data_model/seed_data_spec.md) §5); NIV в prod — флаг `--confirm-license` (ADR-009 §3.2).
 2. `startLoad`: статус `LOADING`; журнал.
-3. Транзакция на перевод: upsert книг по `sort_order`; upsert стихов по `(translation_id, book_id, chapter_number, verse_number)`; `TRUNCATE` не используется.
+3. Позиции книг в исходных RST, NIV и `versification.json` переводятся в порядок общего каталога через `book-order.ts` до загрузки и сверки. Проверяются сокращения, завет и число глав всех 66 книг. Позиции 45–65 расходятся с порядком приложения. Исходный `verse_order` сохраняется. Транзакция на перевод: upsert книг по `sort_order`; upsert стихов по `(translation_id, book_id, chapter_number, verse_number)`; `TRUNCATE` не используется.
 4. `buildVerseMap`: см. §6.
 5. `verifyTranslation`: проверки §7.
 6. Успех — `finishLoad`: `READY`, `source`, `license` записаны; иначе `failLoad`: `NO_DATA`, статус не `READY`, транзакция откатывается, журнал с причиной.

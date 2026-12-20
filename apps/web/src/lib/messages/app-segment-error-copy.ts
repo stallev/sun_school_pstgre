@@ -2,12 +2,14 @@
 export const APP_SEGMENT_ERROR_COPY = {
   ru: {
     title: "Не удалось открыть страницу",
+    description: "Сервер не смог завершить запрос. Повторите попытку через минуту.",
     retry: "Повторить",
     home: "На главную",
     digestLabel: "Код для поддержки",
   },
   en: {
     title: "Could not open this page",
+    description: "The server could not finish the request. Try again in a moment.",
     retry: "Try again",
     home: "Go to home",
     digestLabel: "Support code",

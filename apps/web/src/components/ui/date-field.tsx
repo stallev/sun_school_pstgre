@@ -105,7 +105,8 @@ export const DateField = ({
         className={cn("max-w-none flex-1", size === "compact" ? "pr-8" : "pr-9")}
         onFocus={() => {
           setIsEditing(true);
-          setDraft(formattedValue);
+          // The text parser and mobile numeric keypad expect digits, not a month name.
+          setDraft(value ? value.split("-").reverse().join(locale === "ru" ? "." : "/") : "");
           setParseInvalid(false);
         }}
         onChange={(event) => commitText(event.target.value)}
