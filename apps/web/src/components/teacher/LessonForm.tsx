@@ -106,7 +106,7 @@ export const LessonForm = ({
   };
 
   const hasMissingVerses =
-    verses.some((row) => row.hasMissing) ||
+    (!data.checksLockedFields && verses.some((row) => row.hasMissing)) ||
     Boolean(state && !state.ok && state.code === MUTATION_ERROR_CODES.CHECK_VERSE_MISSING);
 
   const isReview = kind === LESSON_KIND.REVIEW;
@@ -116,7 +116,9 @@ export const LessonForm = ({
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    formData.set("versesJson", JSON.stringify(isReview ? [] : verses));
+    const ranges = isReview ? [] : verses.map(({ bookId, startChapter, startVerse, endChapter, endVerse }) =>
+      ({ bookId, startChapter, startVerse, endChapter, endVerse }));
+    formData.set("versesJson", JSON.stringify(ranges));
     formData.set("hasTest", isReview ? "false" : String(hasTest));
     formData.set("kind", kind);
     formAction(formData);
@@ -169,7 +171,7 @@ export const LessonForm = ({
               max={data.yearEndIso}
               value={lessonDate}
               onValueChange={setLessonDate}
-              disabled={busy || data.checksLockedFields}
+              disabled={busy}
               invalid={Boolean(fieldError("lessonDate"))}
               locale={dateFieldCopy.locale}
               calendarAriaLabel={dateFieldCopy.calendarAriaLabel}

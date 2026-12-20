@@ -13,7 +13,7 @@ const verseRangeSchema = z
 
 const lessonTitleSchema = z.string().trim().min(1, { error: "teacher.lesson.title_required" }).max(200);
 
-const lessonDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, {
+const lessonDateSchema = z.iso.date({
   error: "teacher.lesson.date_invalid",
 });
 

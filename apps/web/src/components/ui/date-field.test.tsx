@@ -57,6 +57,25 @@ describe("DateField form-submit hidden ISO (P14-CU3)", () => {
     container.remove();
   });
 
+  it.each([["ru", "13.12.2026"], ["en", "13/12/2026"]] as const)(
+    "keeps the existing %s date valid on focus and blur",
+    (locale, editable) => {
+      const onChange = vi.fn();
+      act(() => {
+        root.render(
+          <DateField name="lessonDate" value="2026-12-13" onChange={onChange}
+            locale={locale} calendarAriaLabel="Calendar" />,
+        );
+      });
+      const input = container.querySelector<HTMLInputElement>('input[type="text"]')!;
+      act(() => input.focus());
+      expect(input.value).toBe(editable);
+      act(() => input.blur());
+      expect(input.hasAttribute("aria-invalid")).toBe(false);
+      expect(onChange).toHaveBeenCalledWith("2026-12-13");
+    },
+  );
+
   it("keeps hidden ISO on parseInvalid and submits it via FormData", () => {
     const onChange = vi.fn();
 
