@@ -102,9 +102,9 @@ export const CheckScoresSection = ({
 
   const scalesColumn = (
     <div className="grid grid-cols-2 gap-x-stack xl:block xl:divide-y xl:divide-line">
-      {isReview ? null : hasTest ? (
+      {hasTest ? (
         <CheckScaleField
-          label={fieldLabel(messages.testLabel)}
+          label={fieldLabel(isReview ? messages.readingTestLabel : messages.testLabel)}
           value={pupil.testScore}
           notRatedLabel={messages.scoreNotRated}
           bandLabel={testBand.label}

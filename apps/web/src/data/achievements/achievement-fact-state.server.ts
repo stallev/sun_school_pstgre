@@ -43,7 +43,7 @@ function metricState(
         ? { state: ACHIEVEMENT_FACT_STATE.CREDITED }
         : { state: ACHIEVEMENT_FACT_STATE.NOT_CREDITED };
     case "test_score_gte_8":
-      if (isReview || !row.lessonHasTest || row.testScore === null) {
+      if (!row.lessonHasTest || row.testScore === null) {
         return { state: ACHIEVEMENT_FACT_STATE.SKIP };
       }
       return row.testScore >= 8

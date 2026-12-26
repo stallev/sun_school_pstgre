@@ -55,7 +55,7 @@ describe("computePoints", () => {
       expected: 10,
     },
     {
-      name: "review — notebook and singing only",
+      name: "review — test, notebook and singing without verses",
       kind: LESSON_KIND.REVIEW,
       scores: {
         verseScores: [2],
@@ -64,7 +64,7 @@ describe("computePoints", () => {
         singing: true,
       },
       switches: allOn,
-      expected: 5 + 1,
+      expected: 10 + 5 + 1,
     },
     {
       name: "presence does not change total (INV-12)",

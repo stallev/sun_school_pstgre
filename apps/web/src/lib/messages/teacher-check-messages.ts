@@ -39,6 +39,7 @@ export type TeacherCheckMessages = {
   noTestOnLesson: string;
   verseLabel: string;
   testLabel: string;
+  readingTestLabel: string;
   notebookLabel: string;
   commentLabel: string;
   commentPlaceholder: string;

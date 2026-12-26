@@ -20,6 +20,9 @@ export const computeLessonPointsMaximum = (input: LessonMaximumInput): number =>
 
   if (lessonKind === LESSON_KIND.REVIEW) {
     let maximum = 0;
+    if (switches.useTest && testConducted) {
+      maximum += 10 * weights.test;
+    }
     if (switches.useNotebook) {
       maximum += 10 * weights.notebook;
     }

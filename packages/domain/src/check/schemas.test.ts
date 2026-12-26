@@ -27,7 +27,7 @@ describe("check input schemas", () => {
     expect(correctCheckInputSchema.safeParse(input).success).toBe(true);
   });
 
-  it("rejects review lesson with test or verses", () => {
+  it("accepts a review test and rejects review verses", () => {
     const withTest = {
       ...baseIds,
       lessonKind: LESSON_KIND.REVIEW,
@@ -35,7 +35,7 @@ describe("check input schemas", () => {
       testScore: 5,
       singing: false,
     };
-    expect(savePartialCheckInputSchema.safeParse(withTest).success).toBe(false);
+    expect(savePartialCheckInputSchema.safeParse(withTest).success).toBe(true);
 
     const withVerses = {
       ...baseIds,

@@ -29,16 +29,16 @@ describe("computeLessonPointsMaximum", () => {
     expect(maximum).toBe(2 * 2 * weights.verses + 10 * weights.test + 10 * weights.notebook + weights.singing);
   });
 
-  it("review lesson — notebook and singing only", () => {
+  it("review lesson includes a conducted test without verses", () => {
     const maximum = computeLessonPointsMaximum({
       lessonKind: LESSON_KIND.REVIEW,
       versesToReciteCount: 0,
-      testConducted: false,
+      testConducted: true,
       singingPossible: true,
       weights,
       switches,
     });
-    expect(maximum).toBe(10 * weights.notebook + weights.singing);
+    expect(maximum).toBe(10 * weights.test + 10 * weights.notebook + weights.singing);
   });
 });
 

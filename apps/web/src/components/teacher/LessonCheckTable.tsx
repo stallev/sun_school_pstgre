@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckIcon, ExternalLinkIcon, FileSpreadsheetIcon } from "lucide-react";
+import { LESSON_KIND } from "@sunschool/domain";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Banner } from "@/components/patterns/Banner";
 import { EmptyState } from "@/components/patterns/EmptyState";
@@ -225,7 +226,7 @@ export const LessonCheckTable = ({
                   ))}
                   {data.hasTest ? (
                     <TableHead scope="col" className="whitespace-normal px-2 text-center">
-                      {messages.testLabel}
+                      {data.lessonKind === LESSON_KIND.REVIEW ? messages.readingTestLabel : messages.testLabel}
                       <span className="block text-xs font-normal">{messages.tableScaleTen}</span>
                     </TableHead>
                   ) : null}

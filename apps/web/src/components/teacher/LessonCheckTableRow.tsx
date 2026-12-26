@@ -1,6 +1,6 @@
 "use client";
 
-import type { LessonKind, LessonVerseToRecite, ScoringSnapshot } from "@sunschool/domain";
+import { LESSON_KIND, type LessonKind, type LessonVerseToRecite, type ScoringSnapshot } from "@sunschool/domain";
 import { NumberDisplay } from "@/components/atoms";
 import { ScoreCell } from "@/components/ui/score-cell";
 import { StatusText } from "@/components/ui/status-text";
@@ -159,7 +159,7 @@ export const LessonCheckTableRow = ({
             cellKey={`${row.pupilId}:test`}
             openCellKey={openCellKey}
             onOpenCellKeyChange={onOpenCellKeyChange}
-            aria-label={`${messages.testLabel}: ${row.displayName}`}
+            aria-label={`${lessonKind === LESSON_KIND.REVIEW ? messages.readingTestLabel : messages.testLabel}: ${row.displayName}`}
             disabled={readOnly}
             aria-busy={busyCells.has(`${row.pupilId}:test`)}
             onValueChange={onTestScoreChange}

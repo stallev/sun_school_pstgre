@@ -1,6 +1,5 @@
 "use client";
 
-import { LESSON_KIND } from "@sunschool/domain";
 import { ChevronDownIcon, ExternalLinkIcon, FileSpreadsheetIcon, LayoutGridIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Banner } from "@/components/patterns/Banner";
@@ -98,7 +97,7 @@ export const CheckScreen = ({
     hasTest: data.hasTest,
     testScore: pupil.testScore,
     notebookScore: pupil.notebookScore,
-    includeVersesAndTest: data.lessonKind !== LESSON_KIND.REVIEW,
+    includeVersesAndTest: true,
   });
   const topScorerIds = findLessonTopScorerIds(
     screen.pupils.map((item) => ({

@@ -119,7 +119,7 @@ export const LessonForm = ({
     const ranges = isReview ? [] : verses.map(({ bookId, startChapter, startVerse, endChapter, endVerse }) =>
       ({ bookId, startChapter, startVerse, endChapter, endVerse }));
     formData.set("versesJson", JSON.stringify(ranges));
-    formData.set("hasTest", isReview ? "false" : String(hasTest));
+    formData.set("hasTest", String(hasTest));
     formData.set("kind", kind);
     formAction(formData);
   };
@@ -127,7 +127,6 @@ export const LessonForm = ({
   const handleKindChange = (next: LessonKind) => {
     setKind(next);
     if (next === LESSON_KIND.REVIEW) {
-      setHasTest(false);
       setVerses([]);
     }
   };
@@ -273,16 +272,14 @@ export const LessonForm = ({
             onChange={(e) => setBody(e.target.value)}
           />
         </label>
-        {!isReview ? (
-          <label className="flex items-center gap-chip">
+        <label className="flex items-center gap-chip">
             <Switch
               checked={hasTest}
               disabled={busy || data.checksLockedFields}
               onCheckedChange={setHasTest}
             />
             <span>{messages.hasTestLabel}</span>
-          </label>
-        ) : null}
+        </label>
       </section>
 
       {isReview ? (
