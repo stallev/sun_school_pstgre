@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { homeRouteFor } from "@sunschool/policy-edge";
 import {
@@ -30,6 +31,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
 };
 
 const RegisterPage = async () => {
+  // Auth.js uses runtime crypto; defer session access until a request arrives.
+  await connection();
   await requireSession();
   const policy = await loadSessionPolicyContext();
   if (!policy) redirect("/login");

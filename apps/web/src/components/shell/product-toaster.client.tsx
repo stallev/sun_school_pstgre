@@ -2,6 +2,7 @@
 
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { Toaster } from "sonner";
+import { CheckSaveFeedback } from "@/components/shell/CheckSaveFeedback.client";
 import {
   PRODUCT_TOAST_CLASS_NAMES,
   PRODUCT_TOAST_DESKTOP_OFFSET,
@@ -21,6 +22,7 @@ const productToastIcons = {
 /** Toast positions and tokens per UX-03 D-15 / global_shell_spec §6.5. */
 export const ProductToaster = () => (
   <>
+    <CheckSaveFeedback />
     <Toaster
       position="top-center"
       duration={PRODUCT_TOAST_DURATION_MS}

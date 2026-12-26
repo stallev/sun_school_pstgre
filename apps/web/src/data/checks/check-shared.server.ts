@@ -8,6 +8,7 @@ import {
   computePoints,
   buildScoringSnapshot,
   LESSON_KIND,
+  LESSON_STATUS,
   nextLessonDate,
   MUTATION_ERROR_CODES,
   SCORE_SOURCE,
@@ -796,6 +797,21 @@ export async function correctCheckInTransaction(
   const existing = await lockHomeworkCheckByLessonPupil(tx, input.lessonId, input.pupilId);
   const conflict = assertExpectedUpdatedAt(input.expectedUpdatedAt, existing);
   if (conflict) return conflict;
+
+  // A completed lesson can still contain pupils who were never checked.
+  // Finalize their first check through the normal checked save path.
+  if (lesson.status === LESSON_STATUS.CHECK_COMPLETED && !existing?.homeworkChecked) {
+    const { reason: _reason, ...fields } = input;
+    void _reason;
+    return saveCheckInTransaction(
+      tx,
+      actorUserId,
+      organizationId,
+      { ...fields, present: input.present ?? existing?.present ?? false },
+      "checked",
+      schoolTimeZone,
+    );
+  }
 
   if (existing && !existing.homeworkChecked) {
     return { ok: false, code: MUTATION_ERROR_CODES.FORBIDDEN, message: "common.errors.forbidden" };

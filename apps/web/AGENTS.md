@@ -190,3 +190,11 @@ Lab PSI is **orthogonal**: `npm run psi:lab` against a **deployed** origin when 
 - Put business logic in Route Handlers — delegate to `packages/domain`
 - Bypass PRD with client-side-only business rules
 - Duplicate guideline content here — link to Cursor Rules and `docs/guidelines/`
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

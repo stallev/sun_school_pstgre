@@ -17,6 +17,7 @@ import type { LessonTablePupilRow } from "@/data/checks/load-lesson-table-page.s
 import { isCorrectionMode } from "@/data/checks/sequential-check-types";
 import type { Dictionary } from "@/lib/messages/get-dictionary";
 import { resolveMessageKey } from "@/lib/messages/resolve-message-key";
+import { notifyCheckSaved } from "@/lib/ui/check-save-feedback";
 import type { TeacherCheckMessages } from "@/lib/messages/teacher-check-messages";
 import { PRODUCT_TOAST_DURATION_MS } from "@/lib/ui/product-toast";
 
@@ -197,6 +198,7 @@ export const useLessonCheckTable = ({
           }
           updatedAtRef.current.set(job.pupilId, result.data.updatedAt);
           patchRow(job.pupilId, { updatedAt: result.data.updatedAt });
+          notifyCheckSaved(messages.saveStatusSaved);
           router.refresh();
         })
         .catch(() => {
@@ -214,7 +216,7 @@ export const useLessonCheckTable = ({
         });
       mutationTailRef.current.set(job.pupilId, next);
     },
-    [dictionaries, lessonId, lessonKind, messages.formError, patchRow, router],
+    [dictionaries, lessonId, lessonKind, messages.formError, messages.saveStatusSaved, patchRow, router],
   );
 
   const mutateField = useCallback(
