@@ -58,6 +58,8 @@ export type LessonFormPageData =
       };
       kindLocked: boolean;
       checksLockedFields: boolean;
+      testLocked: boolean;
+      testScored: boolean;
     };
 
 async function loadGradeOptions(
@@ -198,6 +200,8 @@ export async function loadLessonFormCreatePage(
     },
     kindLocked: false,
     checksLockedFields: false,
+    testLocked: false,
+    testScored: false,
   };
 }
 
@@ -257,6 +261,11 @@ export async function loadLessonFormEditPage(
   }));
   const verses = await buildVerseRows(translation.code, verseRanges);
   const hasChecks = await lessonHasHomeworkChecks(db, lesson.id);
+  const review = lesson.kind === LESSON_KIND.REVIEW;
+  const testScored = review && lesson.hasTest && hasChecks && Boolean(await db.homeworkCheck.findFirst({
+    where: { lessonId: lesson.id, testScore: { not: null } },
+    select: { id: true },
+  }));
   const ordinalRow = await db.lesson.findUnique({
     where: { id: lesson.id },
     select: { ordinal: true },
@@ -289,5 +298,7 @@ export async function loadLessonFormEditPage(
     },
     kindLocked: hasChecks,
     checksLockedFields: hasChecks,
+    testLocked: year.status !== ACADEMIC_YEAR_STATUS.ACTIVE || (hasChecks && !review) || testScored,
+    testScored,
   };
 }

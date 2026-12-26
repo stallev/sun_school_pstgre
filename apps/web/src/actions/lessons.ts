@@ -17,6 +17,9 @@ const revalidateLessonSurfaces = (lessonId?: string) => {
   if (lessonId) {
     revalidatePath(`/lessons/${lessonId}`);
     revalidatePath(`/lessons/${lessonId}/edit`);
+    revalidatePath(`/lessons/${lessonId}/check`);
+    revalidatePath(`/lessons/${lessonId}/table`);
+    revalidatePath(`/lessons/${lessonId}/sheet`);
   }
 };
 
@@ -69,7 +72,10 @@ export async function updateLessonAction(
     hasTest: formData.get("hasTest") === "on" || formData.get("hasTest") === "true",
     verses,
   });
-  if (result.ok) revalidateLessonSurfaces(lessonId);
+  if (result.ok) {
+    revalidateLessonSurfaces(lessonId);
+    revalidatePath("/analytics", "layout");
+  }
   return result;
 }
 

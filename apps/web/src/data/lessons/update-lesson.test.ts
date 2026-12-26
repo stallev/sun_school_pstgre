@@ -86,7 +86,7 @@ function mockTx(overrides: Record<string, unknown> = {}) {
     gradeSettings: {
       findUnique: vi.fn().mockResolvedValue({ maxVersesPerLesson: 3 }),
     },
-    homeworkCheck: { count: vi.fn().mockResolvedValue(0), findMany: vi.fn() },
+    homeworkCheck: { count: vi.fn().mockResolvedValue(0), findFirst: vi.fn().mockResolvedValue(null), findMany: vi.fn() },
     lessonGoldenVerse: { findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn(), create: vi.fn() },
     goldenVerse: { findFirst: vi.fn(), create: vi.fn() },
     gradeEvent: { updateMany: vi.fn() },
@@ -246,6 +246,40 @@ describe("updateLessonInTransaction", () => {
 });
 
 describe("updateLesson", () => {
+  it("enables a test after the review lesson's checks are complete", async () => {
+    const tx = mockTx();
+    tx.appUser.findFirst.mockResolvedValue({ status: "ACTIVE", roles: [{ role: USER_ROLE.TEACHER }] });
+    tx.lesson.findFirst.mockResolvedValue({ ...baseLesson, kind: LESSON_KIND.REVIEW, status: "CHECK_COMPLETED" });
+    tx.homeworkCheck.count.mockResolvedValue(2);
+    const result = await updateLessonInTransaction(tx as never, actorUserId, orgId, {
+      ...baseInput, kind: LESSON_KIND.REVIEW, hasTest: true,
+    });
+    expect(result.ok).toBe(true);
+    expect(tx.lesson.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ hasTest: true }),
+    }));
+    const { writeAudit } = await import("@sunschool/db");
+    expect(writeAudit).toHaveBeenCalledWith(tx, expect.objectContaining({
+      oldValue: expect.objectContaining({ hasTest: false }),
+      newValue: expect.objectContaining({ hasTest: true }),
+    }));
+  });
+
+  it("keeps the test enabled when a review lesson has a recorded zero", async () => {
+    const tx = mockTx();
+    tx.lesson.findFirst.mockResolvedValue({ ...baseLesson, kind: LESSON_KIND.REVIEW, hasTest: true });
+    tx.homeworkCheck.count.mockResolvedValue(1);
+    tx.homeworkCheck.findFirst.mockResolvedValue({ id: "check", testScore: 0 });
+    const result = await updateLessonInTransaction(tx as never, actorUserId, orgId, {
+      ...baseInput, kind: LESSON_KIND.REVIEW, hasTest: false,
+    });
+    expect(result).toMatchObject({ ok: false, fields: { hasTest: "teacher.lesson.test_scores_locked" } });
+    expect(tx.homeworkCheck.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ testScore: { not: null } }),
+    }));
+    expect(tx.lesson.update).not.toHaveBeenCalled();
+  });
+
   it("returns VALIDATION for REVIEW lesson with verses", async () => {
     const db = { $transaction: vi.fn() };
 

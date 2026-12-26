@@ -8,6 +8,7 @@ import {
   computeLessonPointsMaximum,
   computeNormalizedPercent,
   computeTrend,
+  LESSON_KIND,
   movingAverage,
   parseScoringSnapshot,
   MUTATION_ERROR_CODES,
@@ -189,7 +190,7 @@ async function loadPupilAnalyticsFromDb(
       const maximum = computeLessonPointsMaximum({
         lessonKind: lesson.kind,
         versesToReciteCount: lesson.verses.length,
-        testConducted: lesson.hasTest,
+        testConducted: lesson.hasTest && (lesson.kind !== LESSON_KIND.REVIEW || check.testScore !== null),
         singingPossible: true,
         weights: scoring.weights,
         switches: scoring.switches,

@@ -34,6 +34,7 @@ export const pickTeacherLessonFormMessages = (
   bodyOptional: getMessage(teacher, "lesson.form.body_optional"),
   bodyPlaceholder: getMessage(teacher, "lesson.form.body_placeholder"),
   hasTestLabel: getMessage(teacher, "lesson.form.has_test_label"),
+  testScoresLocked: getMessage(teacher, "lesson.test_scores_locked"),
   versesTitle: getMessage(teacher, "lesson.form.verses_title"),
   versesHint: getMessage(teacher, "lesson.form.verses_hint"),
   versesEmpty: getMessage(teacher, "lesson.form.verses_empty"),

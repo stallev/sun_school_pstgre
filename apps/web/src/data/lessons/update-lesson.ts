@@ -63,15 +63,22 @@ export async function updateLessonInTransaction(
   const actor = await assertLessonActorForExisting(tx, actorUserId, organizationId, lesson);
   if (isMutationErr(actor)) return actor;
 
-  const hasChecks = await lessonHasHomeworkChecks(tx, lesson.id);
   const lessonDateIso = lessonDateToIso(lesson.lessonDate);
   const dateChanged = input.lessonDate !== lessonDateIso;
+  const testChanged = input.hasTest !== lesson.hasTest;
+  const canEditReviewTest = lesson.kind === LESSON_KIND.REVIEW && input.kind === LESSON_KIND.REVIEW;
   const lessonDate = isoToLessonDate(input.lessonDate);
+
+  if (testChanged) {
+    const year = await lockLessonYearAndAssertActive(tx, lesson.academicYearId, organizationId, input.lessonDate);
+    if (isMutationErr(year)) return year;
+  }
+  const hasChecks = await lessonHasHomeworkChecks(tx, lesson.id);
 
   if (hasChecks) {
     if (
       input.kind !== lesson.kind ||
-      input.hasTest !== lesson.hasTest
+      (testChanged && !canEditReviewTest)
     ) {
       return {
         ok: false,
@@ -106,7 +113,7 @@ export async function updateLessonInTransaction(
       };
     }
   }
-  if (!hasChecks || dateChanged) {
+  if (!testChanged && (!hasChecks || dateChanged)) {
     const year = await lockLessonYearAndAssertActive(
       tx,
       lesson.academicYearId,
@@ -114,6 +121,21 @@ export async function updateLessonInTransaction(
       input.lessonDate,
     );
     if (isMutationErr(year)) return year;
+  }
+
+  if (canEditReviewTest && testChanged && !input.hasTest) {
+    const scored = await tx.homeworkCheck.findFirst({
+      where: { lessonId: lesson.id, testScore: { not: null } },
+      select: { id: true },
+    });
+    if (scored) {
+      return {
+        ok: false,
+        code: MUTATION_ERROR_CODES.VALIDATION,
+        message: "teacher.lesson.test_scores_locked",
+        fields: { hasTest: "teacher.lesson.test_scores_locked" },
+      };
+    }
   }
 
   if (hasChecks && dateChanged) {
@@ -174,7 +196,7 @@ export async function updateLessonInTransaction(
       lessonDate,
       kind: hasChecks ? (lesson.kind as LessonKind) : input.kind,
       body: input.body ?? null,
-      hasTest: hasChecks ? lesson.hasTest : input.hasTest,
+      ...(testChanged ? { hasTest: input.hasTest } : {}),
       leadTeacherId: input.leadTeacherId,
     },
   });
@@ -197,8 +219,8 @@ export async function updateLessonInTransaction(
     entityType: AUDIT_ENTITY_TYPE.LESSON,
     entityId: lesson.id,
     action: AUDIT_ACTION.LESSON_UPDATED,
-    oldValue: { title: lesson.title, leadTeacherId: lesson.leadTeacherId, lessonDate: lessonDateIso },
-    newValue: { title: input.title, leadTeacherId: input.leadTeacherId, lessonDate: input.lessonDate },
+    oldValue: { title: lesson.title, leadTeacherId: lesson.leadTeacherId, lessonDate: lessonDateIso, hasTest: lesson.hasTest },
+    newValue: { title: input.title, leadTeacherId: input.leadTeacherId, lessonDate: input.lessonDate, hasTest: input.hasTest },
   });
 
   return { ok: true };

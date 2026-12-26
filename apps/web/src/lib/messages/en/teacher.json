@@ -100,6 +100,7 @@
     "review_no_verses": "Review lessons cannot have verses or a test",
     "verse_range_invalid": "Check the verse range",
     "verse_locked": "Verses and lesson type cannot change after checks exist",
+    "test_scores_locked": "The test cannot be turned off because it already has scores",
     "list": {
       "title": "Lessons",
       "subtitle": "{group} · {year}",
@@ -113,7 +114,7 @@
       "progress_fraction": "{checked} of {total}",
       "check_fraction": "Checked {checked} of {total}",
       "review_badge": "review",
-      "review_subline": "No verses or test — notebook only"
+      "review_subline": "No golden verses"
     },
     "detail": {
       "card_title": "Lesson {n} · {title}",

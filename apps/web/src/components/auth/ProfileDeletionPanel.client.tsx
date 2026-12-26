@@ -56,7 +56,7 @@ export const ProfileDeletionPanel = ({ openRequest, locale, dictionaries }: Prof
         <ContentText>{pendingLine}</ContentText>
         <form action={cancelAction}>
           <input type="hidden" name="requestId" value={openRequest.requestId} />
-          <Button type="submit" variant="outline" disabled={cancelPending} aria-busy={cancelPending}>
+          <Button type="submit" variant="outline" className="h-auto min-h-9 max-w-full whitespace-normal text-center" disabled={cancelPending} aria-busy={cancelPending}>
             {cancelPending ? (
               <>
                 <Loader2Icon className="size-4 animate-spin" aria-hidden />
@@ -82,7 +82,7 @@ export const ProfileDeletionPanel = ({ openRequest, locale, dictionaries }: Prof
           </FieldLabel>
           <Input id="profile-deletion-reason" name="reason" disabled={createPending} maxLength={500} />
         </Field>
-        <Button type="submit" variant="destructive" disabled={createPending} aria-busy={createPending}>
+        <Button type="submit" variant="destructive" className="h-auto min-h-9 max-w-full whitespace-normal text-center" disabled={createPending} aria-busy={createPending}>
           {createPending ? (
             <>
               <Loader2Icon className="size-4 animate-spin" aria-hidden />
