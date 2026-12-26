@@ -323,6 +323,19 @@ function assertReviewLessonScoresAllowed(
   };
 }
 
+async function assertReviewTestStillEnabled(
+  tx: Tx,
+  lesson: { id: string; kind: string },
+  organizationId: string,
+  input: CheckSaveInput,
+): Promise<MutationErr | null> {
+  if (lesson.kind !== LESSON_KIND.REVIEW || input.testScore == null) return null;
+  // Lesson edits also take the academic year lock before changing the test flag.
+  const current = await loadLessonInOrganization(tx, lesson.id, organizationId);
+  if (isMutationErr(current)) return current;
+  return assertReviewLessonScoresAllowed(current.kind as LessonKind, current.hasTest, input);
+}
+
 function assertExpectedUpdatedAt(
   expectedUpdatedAt: string | undefined,
   existing: CheckRow | null,
@@ -368,6 +381,8 @@ export async function saveCheckInTransaction(
   const lessonDateIso = lessonDateToIso(lesson.lessonDate);
   const year = await lockLessonYearAndAssertActive(tx, lesson.academicYearId, organizationId, lessonDateIso);
   if (isMutationErr(year)) return year;
+  const testError = await assertReviewTestStillEnabled(tx, lesson, organizationId, input);
+  if (testError) return testError;
 
   const pupilError = await assertPupilOnLesson(tx, input.pupilId, lesson);
   if (pupilError) return pupilError;
@@ -791,6 +806,9 @@ export async function correctCheckInTransaction(
     requireClosedYearReason: true,
   });
   if (isMutationErr(actor)) return actor;
+
+  const testError = await assertReviewTestStillEnabled(tx, lesson, organizationId, input);
+  if (testError) return testError;
 
   const pupilError = await assertPupilOnLesson(tx, input.pupilId, lesson);
   if (pupilError) return pupilError;

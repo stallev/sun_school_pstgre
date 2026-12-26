@@ -231,7 +231,7 @@ export const LessonForm = ({
             {fieldError("title") ? <AlertText>{fieldError("title")}</AlertText> : null}
           </div>
         </label>
-        <label className="grid w-full gap-label text-sm" htmlFor={`${formId}-lead`}>
+        <label className="grid w-full min-w-0 grid-cols-1 gap-label text-sm" htmlFor={`${formId}-lead`}>
           <span>
             <TermLabel
               term={nonEmptyTerm(formHints.lessonLeader.term)}
@@ -273,13 +273,15 @@ export const LessonForm = ({
           />
         </label>
         <label className="flex items-center gap-chip">
-            <Switch
-              checked={hasTest}
-              disabled={busy || data.checksLockedFields}
-              onCheckedChange={setHasTest}
-            />
-            <span>{messages.hasTestLabel}</span>
+          <Switch
+            checked={hasTest}
+            disabled={busy || data.testLocked}
+            onCheckedChange={setHasTest}
+          />
+          <span>{messages.hasTestLabel}</span>
         </label>
+        {data.testScored ? <ContentText className="text-sm text-muted">{messages.testScoresLocked}</ContentText> : null}
+        {fieldError("hasTest") ? <AlertText>{fieldError("hasTest")}</AlertText> : null}
       </section>
 
       {isReview ? (

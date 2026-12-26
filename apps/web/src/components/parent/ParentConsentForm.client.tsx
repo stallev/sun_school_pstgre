@@ -65,7 +65,7 @@ export const ParentConsentForm = ({
         <li>{messages.consent.bulletWithout}</li>
         <li>{messages.consent.bulletRevoke}</li>
       </ul>
-      <Button type="button" variant="outline" className="min-h-11" onClick={() => setShowFull((v) => !v)}>
+      <Button type="button" variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal text-center" onClick={() => setShowFull((v) => !v)}>
         {messages.consent.fullTextToggle.replace("{version}", textVersion)}
       </Button>
       {showFull ? (

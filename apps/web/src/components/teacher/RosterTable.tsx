@@ -119,7 +119,7 @@ export const RosterTable = ({
       ) : null}
       <ul className="divide-y divide-line">
         {pupils.map((row) => (
-          <li key={row.pupilId} className="flex items-center gap-3 px-5 py-3">
+          <li key={row.pupilId} className="flex flex-wrap items-center gap-3 px-5 py-3 sm:flex-nowrap">
               {canMutate ? (
                 <Checkbox
                   checked={selected.includes(row.pupilId)}
@@ -128,13 +128,13 @@ export const RosterTable = ({
                   aria-label={fillMessage(messages.selectPupil, { name: row.displayName })}
                 />
               ) : null}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-3/4 sm:basis-auto">
               <ContentText className="truncate font-medium text-ink">{row.displayName}</ContentText>
               <ContentText tone="secondary" className="text-sm">
                 {fillMessage(messages.enrolledSince, { date: row.enrolledSinceIso })}
               </ContentText>
             </div>
-            <StatusText className="shrink-0 text-xs sm:text-sm" tone={row.isLegacyPending || !row.hasConsent ? "warn" : "ok"}>
+            <StatusText className="text-xs sm:shrink-0 sm:text-sm" tone={row.isLegacyPending || !row.hasConsent ? "warn" : "ok"}>
               {row.isLegacyPending
                 ? messages.consentNoLegacy
                 : row.hasConsent

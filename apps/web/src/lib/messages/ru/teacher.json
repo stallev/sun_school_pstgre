@@ -100,6 +100,7 @@
     "review_no_verses": "У обзорного урока не бывает стихов и теста",
     "verse_range_invalid": "Проверьте диапазон стихов",
     "verse_locked": "Стихи и тип урока нельзя менять после проверок",
+    "test_scores_locked": "Тест нельзя отключить: по нему уже есть оценки",
     "list": {
       "title": "Уроки",
       "subtitle": "{group} · {year}",
@@ -113,7 +114,7 @@
       "progress_fraction": "{checked} из {total}",
       "check_fraction": "Проверено {checked} из {total}",
       "review_badge": "обзорный",
-      "review_subline": "Без стихов и теста — только тетрадь"
+      "review_subline": "Без золотых стихов"
     },
     "detail": {
       "card_title": "Урок {n} · {title}",

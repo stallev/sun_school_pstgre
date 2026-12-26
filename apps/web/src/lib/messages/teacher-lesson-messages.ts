@@ -27,6 +27,7 @@ export type TeacherLessonFormMessages = {
   bodyOptional: string;
   bodyPlaceholder: string;
   hasTestLabel: string;
+  testScoresLocked: string;
   versesTitle: string;
   versesHint: string;
   versesEmpty: string;
