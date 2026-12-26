@@ -1,6 +1,6 @@
 "use client";
 
-import type { LessonKind, LessonVerseToRecite, ScoringSnapshot } from "@sunschool/domain";
+import { LESSON_KIND, type LessonKind, type LessonVerseToRecite, type ScoringSnapshot } from "@sunschool/domain";
 import { NumberDisplay } from "@/components/atoms";
 import { ContentText } from "@/components/atoms";
 import { ScoreCell } from "@/components/ui/score-cell";
@@ -156,7 +156,7 @@ export const LessonCheckTableCards = ({
             {hasTest ? (
               <div className="space-y-hint">
                 <ContentText tone="secondary" className="text-sm">
-                  {messages.testLabel} · {messages.tableScaleTen}
+                  {lessonKind === LESSON_KIND.REVIEW ? messages.readingTestLabel : messages.testLabel} · {messages.tableScaleTen}
                 </ContentText>
                 <ScoreCell
                   mode="pad"
@@ -167,7 +167,7 @@ export const LessonCheckTableCards = ({
                   cellKey={`${row.pupilId}:test`}
                   openCellKey={openCellKey}
                   onOpenCellKeyChange={onOpenCellKeyChange}
-                  aria-label={`${messages.testLabel}: ${row.displayName}`}
+                  aria-label={`${lessonKind === LESSON_KIND.REVIEW ? messages.readingTestLabel : messages.testLabel}: ${row.displayName}`}
                   disabled={readOnly}
                   aria-busy={busyCells.has(`${row.pupilId}:test`)}
                   onValueChange={(score) => onTestScoreChange(row.pupilId, score)}

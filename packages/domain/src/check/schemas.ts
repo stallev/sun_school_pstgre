@@ -21,20 +21,12 @@ const lessonKindSchema = z.enum([LESSON_KIND.REGULAR, LESSON_KIND.REVIEW]);
 const reviewCheckRefine = (
   value: {
     lessonKind: typeof LESSON_KIND.REGULAR | typeof LESSON_KIND.REVIEW;
-    testScore?: number | null | undefined;
     verseScores?: VerseScoreInput[] | undefined;
   },
   ctx: z.RefinementCtx,
 ) => {
   if (value.lessonKind !== LESSON_KIND.REVIEW) {
     return;
-  }
-  if (value.testScore !== undefined && value.testScore !== null) {
-    ctx.addIssue({
-      code: "custom",
-      message: "teacher.lesson.review_no_verses",
-      path: ["testScore"],
-    });
   }
   if (value.verseScores !== undefined && value.verseScores.length > 0) {
     ctx.addIssue({

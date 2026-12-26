@@ -25,6 +25,7 @@ import { resolveMessageKey } from "@/lib/messages/resolve-message-key";
 import type { TeacherCheckMessages } from "@/lib/messages/teacher-check-messages";
 import { fillMessage } from "@/lib/messages/fill-message";
 import { PRODUCT_TOAST_DURATION_MS } from "@/lib/ui/product-toast";
+import { notifyCheckSaved } from "@/lib/ui/check-save-feedback";
 
 const toFormState = (pupil: SequentialCheckPupil): CheckFormState => ({
   ...pupil,
@@ -261,9 +262,11 @@ export const useSequentialCheck = ({
             return next;
           });
           const savedToastText = fillMessage(messages.savedToast, { name: activePupil.displayName });
-          toast.success(savedToastText, {
-            duration: PRODUCT_TOAST_DURATION_MS,
-          });
+          if (isCorrection) {
+            notifyCheckSaved(messages.saveStatusSaved);
+          } else {
+            toast.success(savedToastText, { duration: PRODUCT_TOAST_DURATION_MS });
+          }
           setLiveMessage(savedToastText);
           if (!options?.fromUnsavedDialog) {
             headingRef.current?.focus();

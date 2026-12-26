@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   defaultGradeScoreWeights,
   type GradeScoreWeightKey,
@@ -19,6 +20,17 @@ export type ScoringSnapshot = {
   weights: Record<GradeScoreWeightKey, number>;
   switches: ScoringSwitches;
   maximums: ScoringMaximums;
+};
+
+const scoringSnapshotSchema = z.object({
+  weights: z.object({ verses: z.number(), test: z.number(), notebook: z.number(), singing: z.number() }),
+  switches: z.object({ useVerses: z.boolean(), useTest: z.boolean(), useNotebook: z.boolean(), useSinging: z.boolean() }),
+  maximums: z.object({ maxVersesPerLesson: z.number() }),
+});
+
+export const parseScoringSnapshot = (value: unknown): ScoringSnapshot | null => {
+  const parsed = scoringSnapshotSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
 };
 
 export type GradeSettingsForSnapshot = ScoringSwitches &

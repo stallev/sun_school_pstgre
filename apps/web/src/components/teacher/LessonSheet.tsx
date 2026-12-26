@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { LESSON_KIND } from "@sunschool/domain";
 import { Heading } from "@/components/atoms";
 import { EmptyState } from "@/components/patterns/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -110,7 +111,11 @@ export const LessonSheet = ({ data, lessonDateLabel, messages }: LessonSheetProp
                   {fillMessage(messages.sheetVerseShort, { position: verse.position })}
                 </TableHead>
               ))}
-              {hasTest ? <TableHead scope="col" className={headCell}>{messages.testLabel}</TableHead> : null}
+              {hasTest ? (
+                <TableHead scope="col" className={headCell}>
+                  {lessonKind === LESSON_KIND.REVIEW ? messages.readingTestLabel : messages.testLabel}
+                </TableHead>
+              ) : null}
               <TableHead scope="col" className={headCell}>{messages.sheetNotebookShort}</TableHead>
               <TableHead scope="col" className={headCell}>{messages.sheetSingingShort}</TableHead>
               <TableHead scope="col" className="py-0 pr-3 text-right">{messages.tableGroupTotal}</TableHead>

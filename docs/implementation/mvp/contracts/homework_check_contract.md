@@ -46,7 +46,7 @@
 | `kind` | `REGULAR` / `REVIEW`; сменить можно, пока нет проверок |
 | `leadTeacherId` | назначен на группу в году урока (УЧ-1, R-4); по умолчанию — текущий пользователь (УЧ-2) |
 | `body` | форматированный текст, необязательно |
-| `hasTest` | bool; `false` для `REVIEW` |
+| `hasTest` | bool; учитель выбирает для `REGULAR` и `REVIEW` |
 | `verses` | 0..N диапазонов (`bookId`, `startChapter`, `startVerse`, `endChapter`, `endVerse`) в **общей (Синодальной)** нумерации; `REVIEW` → пусто; ≤ `maxVersesPerLesson` |
 
 ### 4.2 Проверка (одна запись = ученик на уроке)
@@ -56,7 +56,7 @@
 | `lessonId`, `pupilId` | ученик зачислен в группу урока на дату урока (или запись создаётся позже — БП-12) |
 | `present` | bool; по умолчанию `false`, пока не отмечено |
 | `homeworkChecked` | выставляет только `saveChecked` |
-| `testScore` | целое 0–10 или `NULL` («не оценивалось»); запрещено на `REVIEW` |
+| `testScore` | целое 0–10 или `NULL` («не оценивалось»); доступно при `hasTest = true`, включая `REVIEW` |
 | `notebookScore` | целое 0–10 или `NULL` |
 | `verseScores[]` | по стихам **этого урока** (БП-2; на обзорном уроке — пусто): `lessonVerseId`, `score` ∈ {0,1,2} или `NULL` |
 | `singing` | bool |
@@ -135,7 +135,7 @@ points_total = Σ(verseScore_i) × w_verses
 | Присутствие | в сумму не входит (БП-10, INV-12) |
 | Снимок | `scoring_snapshot` = веса + переключатели + максимумы на момент выставления; **не пересчитывается** при смене настроек (INV-13) |
 | Пересчёт | только записи, правленной `correctCheck`, по текущим весам |
-| `REVIEW` | сумма = `notebookScore × w_notebook + (singing ? w_singing : 0)` |
+| `REVIEW` | сумма = `testScore × w_test + notebookScore × w_notebook + (singing ? w_singing : 0)`; только включённые компоненты |
 
 Функция `computePoints(scores, weights, switches)` — в `@sunschool/domain`, чистая.
 
@@ -160,7 +160,8 @@ points_total = Σ(verseScore_i) × w_verses
 | Нет ведущего | не назначен (R-4) | `CHECK_LEAD_NOT_ASSIGNED` | `teacher.lesson.lead_not_assigned` | форма сохранена |
 | Стих отсутствует | нет в переводе группы (R-9) | `CHECK_VERSE_MISSING` (`fields.verses`, список) | `teacher.lesson.verses_missing` | урок не сохранён, список недостающих |
 | Лимит стихов | > `maxVersesPerLesson` | `CHECK_VERSES_LIMIT` | `teacher.lesson.verses_limit` | отказ |
-| Обзорный урок | стихи или тест у `REVIEW` | `VALIDATION` | `teacher.lesson.review_no_verses` | отказ |
+| Обзорный урок | стихи у `REVIEW` | `VALIDATION` | `teacher.lesson.review_no_verses` | отказ |
+| Урок без теста | передана оценка теста для `REVIEW` | `VALIDATION` | `teacher.check.no_test_on_lesson` | отказ |
 | Правка использованного стиха | диапазон уже в уроке | `CHECK_VERSE_LOCKED` | `teacher.lesson.verse_locked` | отказ |
 | Оценка вне диапазона | тест/тетрадь не 0–10; стих не 0–2 | `VALIDATION` (`fields.*`) | `teacher.check.score_range` | форма сохранена |
 | Нет присутствия | `saveChecked` без отметки | `VALIDATION` (`fields.present`) | `teacher.check.present_required` | не сохранено |

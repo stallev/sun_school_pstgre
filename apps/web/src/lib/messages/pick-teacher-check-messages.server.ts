@@ -49,6 +49,7 @@ export const pickTeacherCheckMessages = (
   noTestOnLesson: getMessage(teacher, "check.no_test_on_lesson"),
   verseLabel: getMessage(teacher, "check.verse_label"),
   testLabel: getMessage(teacher, "check.test_label"),
+  readingTestLabel: getMessage(teacher, "check.reading_test_label"),
   notebookLabel: getMessage(teacher, "check.notebook_label"),
   commentLabel: getMessage(teacher, "check.comment_label"),
   commentPlaceholder: getMessage(teacher, "check.comment_placeholder"),

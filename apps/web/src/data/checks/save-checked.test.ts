@@ -132,11 +132,25 @@ describe("saveCheckInTransaction", () => {
     vi.clearAllMocks();
   });
 
-  it("returns VALIDATION when client sends REGULAR lessonKind but DB lesson is REVIEW with testScore", async () => {
+  it("saves a test score for a review lesson with a test", async () => {
+    const tx = mockTx({
+      lesson: { findFirst: vi.fn().mockResolvedValue({ ...lessonRow, kind: LESSON_KIND.REVIEW, hasTest: true }) },
+    });
+    const result = await saveCheckInTransaction(
+      tx as never, actorUserId, orgId,
+      { ...baseInput, lessonKind: LESSON_KIND.REVIEW, testScore: 8 }, "partial",
+    );
+    expect(result.ok).toBe(true);
+    expect(tx.homeworkCheck.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ testScore: 8 }) }),
+    );
+  });
+
+  it("rejects a test score when the database lesson has no test", async () => {
     const tx = mockTx({
       lesson: {
-        findFirst: vi.fn().mockResolvedValue({ ...lessonRow, kind: LESSON_KIND.REVIEW }),
-        findMany: vi.fn().mockResolvedValue([{ ...lessonRow, kind: LESSON_KIND.REVIEW }]),
+        findFirst: vi.fn().mockResolvedValue({ ...lessonRow, kind: LESSON_KIND.REVIEW, hasTest: false }),
+        findMany: vi.fn().mockResolvedValue([{ ...lessonRow, kind: LESSON_KIND.REVIEW, hasTest: false }]),
       },
     });
     const result = await saveCheckInTransaction(
@@ -149,7 +163,7 @@ describe("saveCheckInTransaction", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.code).toBe(MUTATION_ERROR_CODES.VALIDATION);
-      expect(result.fields?.testScore).toBe("teacher.lesson.review_no_verses");
+      expect(result.fields?.testScore).toBe("teacher.check.no_test_on_lesson");
     }
     expect(tx.homeworkCheck.create).not.toHaveBeenCalled();
   });

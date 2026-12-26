@@ -8,6 +8,7 @@ import {
   computePoints,
   buildScoringSnapshot,
   LESSON_KIND,
+  LESSON_STATUS,
   nextLessonDate,
   MUTATION_ERROR_CODES,
   SCORE_SOURCE,
@@ -296,19 +297,20 @@ async function applyScalarChanges(
 
 function assertReviewLessonScoresAllowed(
   lessonKind: LessonKind,
+  hasTest: boolean,
   input: CheckSaveInput,
 ): MutationErr | null {
   if (lessonKind !== LESSON_KIND.REVIEW) {
     return null;
   }
-  const hasTestScore = input.testScore !== undefined && input.testScore !== null;
+  const hasTestScore = !hasTest && input.testScore !== undefined && input.testScore !== null;
   const hasVerseScores = input.verseScores !== undefined && input.verseScores.length > 0;
   if (!hasTestScore && !hasVerseScores) {
     return null;
   }
   const fields: Record<string, string> = {};
   if (hasTestScore) {
-    fields.testScore = "teacher.lesson.review_no_verses";
+    fields.testScore = "teacher.check.no_test_on_lesson";
   }
   if (hasVerseScores) {
     fields.verseScores = "teacher.lesson.review_no_verses";
@@ -316,7 +318,7 @@ function assertReviewLessonScoresAllowed(
   return {
     ok: false,
     code: MUTATION_ERROR_CODES.VALIDATION,
-    message: "teacher.lesson.review_no_verses",
+    message: hasVerseScores ? "teacher.lesson.review_no_verses" : "teacher.check.no_test_on_lesson",
     fields,
   };
 }
@@ -357,7 +359,7 @@ export async function saveCheckInTransaction(
   const lesson = await loadLessonInOrganization(tx, input.lessonId, organizationId);
   if (isMutationErr(lesson)) return lesson;
 
-  const reviewScoresError = assertReviewLessonScoresAllowed(lesson.kind as LessonKind, input);
+  const reviewScoresError = assertReviewLessonScoresAllowed(lesson.kind as LessonKind, lesson.hasTest, input);
   if (reviewScoresError) return reviewScoresError;
 
   const actor = await assertLessonActorForExisting(tx, actorUserId, organizationId, lesson);
@@ -781,7 +783,7 @@ export async function correctCheckInTransaction(
   const lesson = await loadLessonInOrganization(tx, input.lessonId, organizationId);
   if (isMutationErr(lesson)) return lesson;
 
-  const reviewScoresError = assertReviewLessonScoresAllowed(lesson.kind as LessonKind, input);
+  const reviewScoresError = assertReviewLessonScoresAllowed(lesson.kind as LessonKind, lesson.hasTest, input);
   if (reviewScoresError) return reviewScoresError;
 
   const actor = await assertCheckCorrectionActor(tx, actorUserId, organizationId, lesson, {
@@ -796,6 +798,21 @@ export async function correctCheckInTransaction(
   const existing = await lockHomeworkCheckByLessonPupil(tx, input.lessonId, input.pupilId);
   const conflict = assertExpectedUpdatedAt(input.expectedUpdatedAt, existing);
   if (conflict) return conflict;
+
+  // A completed lesson can still contain pupils who were never checked.
+  // Finalize their first check through the normal checked save path.
+  if (lesson.status === LESSON_STATUS.CHECK_COMPLETED && !existing?.homeworkChecked) {
+    const { reason: _reason, ...fields } = input;
+    void _reason;
+    return saveCheckInTransaction(
+      tx,
+      actorUserId,
+      organizationId,
+      { ...fields, present: input.present ?? existing?.present ?? false },
+      "checked",
+      schoolTimeZone,
+    );
+  }
 
   if (existing && !existing.homeworkChecked) {
     return { ok: false, code: MUTATION_ERROR_CODES.FORBIDDEN, message: "common.errors.forbidden" };

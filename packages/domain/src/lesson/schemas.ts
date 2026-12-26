@@ -26,13 +26,6 @@ const reviewLessonRefine = (
   ctx: z.RefinementCtx,
 ) => {
   if (value.kind === LESSON_KIND.REVIEW) {
-    if (value.hasTest) {
-      ctx.addIssue({
-        code: "custom",
-        message: "teacher.lesson.review_no_verses",
-        path: ["hasTest"],
-      });
-    }
     if (value.verses.length > 0) {
       ctx.addIssue({
         code: "custom",

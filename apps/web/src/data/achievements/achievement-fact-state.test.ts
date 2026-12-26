@@ -19,8 +19,9 @@ const baseRow = (overrides: Partial<AchievementCheckFactRow>): AchievementCheckF
 describe("buildAchievementEvaluateFacts", () => {
   it("marks overview lesson as skip for verses and credited for notebook (ДС-15)", () => {
     const row = baseRow({ lessonKind: LESSON_KIND.REVIEW });
-    const facts = buildAchievementEvaluateFacts([row], ["verses_all_perfect", "notebook_score_gte_9"]);
+    const facts = buildAchievementEvaluateFacts([row], ["verses_all_perfect", "notebook_score_gte_9", "test_score_gte_8"]);
     expect(facts.get("verses_all_perfect")?.[0]?.state).toBe(ACHIEVEMENT_FACT_STATE.SKIP);
     expect(facts.get("notebook_score_gte_9")?.[0]?.state).toBe(ACHIEVEMENT_FACT_STATE.CREDITED);
+    expect(facts.get("test_score_gte_8")?.[0]?.state).toBe(ACHIEVEMENT_FACT_STATE.CREDITED);
   });
 });

@@ -3,10 +3,13 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import {
   classifySampleLayer,
+  buildScoringSnapshot,
   computeAttendanceCounts,
+  computeLessonPointsMaximum,
   computeNormalizedPercent,
   computeTrend,
   movingAverage,
+  parseScoringSnapshot,
   MUTATION_ERROR_CODES,
   resolveSampleCountingStartDate,
   type MutationResult,
@@ -84,6 +87,7 @@ async function loadPupilAnalyticsFromDb(
       lessonDate: true,
       ordinal: true,
       hasTest: true,
+      kind: true,
       checks: {
         where: { pupilId },
         select: {
@@ -93,12 +97,25 @@ async function loadPupilAnalyticsFromDb(
           testScore: true,
           notebookScore: true,
           pointsTotal: true,
+          scoringSnapshot: true,
           verseScores: { select: { score: true } },
         },
       },
       verses: { select: { id: true } },
     },
     orderBy: [{ lessonDate: "asc" }, { ordinal: "asc" }],
+  });
+
+  const settings = await db.gradeSettings.findUnique({
+    where: { gradeId_academicYearId: { gradeId, academicYearId: period.academicYearId } },
+  });
+  const fallbackScoring = buildScoringSnapshot({
+    useVerses: settings?.useVerses ?? true,
+    useTest: settings?.useTest ?? true,
+    useNotebook: settings?.useNotebook ?? true,
+    useSinging: settings?.useSinging ?? true,
+    maxVersesPerLesson: settings?.maxVersesPerLesson ?? 3,
+    weights: (settings?.weights ?? {}) as Record<string, number>,
   });
 
   const yearLessons = await db.lesson.findMany({
@@ -168,7 +185,16 @@ async function loadPupilAnalyticsFromDb(
         return null;
       }
       const points = check.pointsTotal ?? 0;
-      const maximum = Math.max(points, 1);
+      const scoring = parseScoringSnapshot(check.scoringSnapshot) ?? fallbackScoring;
+      const maximum = computeLessonPointsMaximum({
+        lessonKind: lesson.kind,
+        versesToReciteCount: lesson.verses.length,
+        testConducted: lesson.hasTest,
+        singingPossible: true,
+        weights: scoring.weights,
+        switches: scoring.switches,
+      });
+      if (maximum <= 0) return null;
       return {
         lessonId: lesson.id,
         lessonDate: isoFromCalendarDate(lesson.lessonDate),

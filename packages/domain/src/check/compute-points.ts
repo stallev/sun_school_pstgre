@@ -20,6 +20,9 @@ export const computePoints = (
 ): number => {
   if (lessonKind === LESSON_KIND.REVIEW) {
     let total = 0;
+    if (switches.useTest) {
+      total += (scores.testScore ?? 0) * weights.test;
+    }
     if (switches.useNotebook) {
       total += (scores.notebookScore ?? 0) * weights.notebook;
     }
